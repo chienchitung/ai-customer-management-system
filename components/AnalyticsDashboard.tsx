@@ -7,7 +7,7 @@ import { t, translateStatus, translateInteractionType } from '../localization';
 import { computeMetrics } from '../lib/insights';
 import { todayISO } from '../lib/dates';
 import { analyzeClosedDeals } from '../services/geminiService';
-import { MarkdownRenderer } from './AIAssistant';
+import { MarkdownRenderer } from './Markdown';
 import { aiErrorMessage } from './Dialogs';
 import { SparklesIcon } from './icons';
 

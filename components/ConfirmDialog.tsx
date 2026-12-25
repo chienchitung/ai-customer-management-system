@@ -17,7 +17,7 @@ export const useConfirm = () => useContext(ConfirmContext);
 
 export const ConfirmProvider: React.FC<{ language: 'en' | 'zh'; children: React.ReactNode }> = ({ language, children }) => {
   const [state, setState] = useState<{ message: string; options: ConfirmOptions } | null>(null);
-  const resolver = useRef<(v: boolean) => void>();
+  const resolver = useRef<((v: boolean) => void) | undefined>(undefined);
 
   const confirm = useCallback<ConfirmFn>((message, options = {}) => {
     setState({ message, options });

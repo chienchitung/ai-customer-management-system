@@ -1,6 +1,6 @@
 import { CustomerStatus, AISuggestionType } from './types';
 
-const translations = {
+export const translations = {
     en: {
         management: 'Management',
         dashboard: 'Dashboard',
@@ -151,6 +151,7 @@ const translations = {
             placeholder: 'e.g. "Hi, I\'m Amy Lin, Procurement Manager at Acme Ltd (amy@acme.com). We are looking to replace our spreadsheet process..."',
             extract: 'Extract with AI', extracting: 'Extracting...',
         },
+        crash: { message: 'This view could not be shown. Reloading usually fixes it, and your data is saved.', reload: 'Reload' },
         accessCode: {
             title: 'Enter the access code', help: 'This site needs an access code before it can use AI and document reading. Ask the site owner for it. This browser will remember it.',
             label: 'Access code', submit: 'Continue', invalid: 'That code is not correct. Please try again.',
@@ -397,6 +398,7 @@ const translations = {
             placeholder: '例如：「您好，我是 Acme 公司採購經理林小美 (amy@acme.com)，我們想汰換目前用 Excel 管理的流程……」',
             extract: 'AI 擷取', extracting: '擷取中...',
         },
+        crash: { message: '這個畫面無法顯示，重新載入通常就能解決，你的資料都已儲存。', reload: '重新載入' },
         accessCode: {
             title: '輸入存取碼', help: '這個網站需要存取碼才能使用 AI 與文件讀取，請向網站擁有者索取。這台瀏覽器會記住，之後不用再輸入。',
             label: '存取碼', submit: '繼續', invalid: '存取碼不正確，請再試一次。',

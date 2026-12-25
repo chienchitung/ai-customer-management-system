@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
@@ -22,10 +23,13 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.5.8",
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "1.63.0",
     "@types/node": "^22.14.0",
-    "@vercel/node": "^16.0.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.0",
     "autoprefixer": "^10.6.1",
     "eslint": "^9.39.5",
@@ -37,5 +41,10 @@
     "typescript-eslint": "^8.70.1",
     "vite": "^6.2.0",
     "vitest": "^5.0.2"
+  },
+  "overrides": {
+    "@axe-core/playwright": {
+      "playwright-core": "1.63.0"
+    }
   }
 }

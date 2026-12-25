@@ -85,7 +85,7 @@ describe('storage', () => {
 });
 
 import { diffCustomers, snapshotOf } from '../lib/sync';
-import { fromRow, toRow } from '../lib/remoteStore';
+import { fromRow, toRow } from '../lib/customerRow';
 
 describe('sync', () => {
   it('finds changed, new and deleted customers', () => {

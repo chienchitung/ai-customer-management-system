@@ -24,7 +24,7 @@ export const useCustomerStore = (userId: string | null, localFallback: () => Cus
   const latest = useRef(customers);
   latest.current = customers;
   const flushing = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [localSaveFailed, setLocalSaveFailed] = useState(false);
 
   // What was on screen when loading began; edits are measured against it (see mergeRemote).
