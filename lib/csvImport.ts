@@ -1,5 +1,5 @@
 import { Customer, CustomerStatus, InteractionType } from '../types';
-import { CURRENCIES } from './currency';
+import { normalizeCurrency } from './currency';
 import { generateId } from './ids';
 import { todayISO } from './dates';
 
@@ -67,7 +67,7 @@ const parseDate = (raw: string): string | null => {
   return `${m[1]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 };
 
-export type RowIssue = { row: number; reason: 'missingName' | 'missingCompany' | 'badEmail' | 'badAmount' | 'badDate' | 'duplicate' | 'duplicateInFile'; detail?: string };
+export type RowIssue = { row: number; reason: 'missingName' | 'missingCompany' | 'badEmail' | 'badAmount' | 'badCurrency' | 'badDate' | 'duplicate' | 'duplicateInFile'; detail?: string };
 
 export interface ImportPreview {
   /** Header fields that were recognised, in column order (null = ignored column). */
@@ -87,7 +87,7 @@ export const buildImport = (text: string, existing: Customer[], today = todayISO
     const n = normalize(h);
     return (Object.keys(HEADER_ALIASES) as Field[]).find(f => HEADER_ALIASES[f].includes(n)) ?? null;
   });
-  const col = (row: string[], f: Field) => { const i = mapping.indexOf(f); return i >= 0 ? (row[i] ?? '').trim() : ''; };
+  const col = (row: string[], f: Field) => { const i = mapping.indexOf(f); return i >= 0 ? (row[i] ?? '').trim().replace(/^'(?=[=+\-@])/, '') : ''; };
   const list = (v: string) => v.split(/[;；、\n]/).map(x => x.trim()).filter(Boolean);
 
   const existingEmails = new Set(existing.map(c => c.email.trim().toLowerCase()).filter(Boolean));
@@ -110,6 +110,10 @@ export const buildImport = (text: string, existing: Customer[], today = todayISO
     const amount = rawAmount === '' ? undefined : Number(rawAmount);
     if (amount !== undefined && !(amount >= 0)) return issues.push({ row: rowNo, reason: 'badAmount', detail: col(row, 'dealValue') });
 
+    const rawCurrency = col(row, 'currency');
+    const currency = rawCurrency ? normalizeCurrency(rawCurrency) : 'USD';
+    if (!currency) return issues.push({ row: rowNo, reason: 'badCurrency', detail: rawCurrency });
+
     const rawDue = col(row, 'dueDate');
     const due = rawDue ? parseDate(rawDue) : null;
     if (rawDue && !due) return issues.push({ row: rowNo, reason: 'badDate', detail: rawDue });
@@ -125,7 +129,6 @@ export const buildImport = (text: string, existing: Customer[], today = todayISO
     seenKeys.add(nameKey);
 
     const status = STATUS_ALIASES[normalize(col(row, 'status'))] ?? CustomerStatus.LEAD;
-    const currency = col(row, 'currency').toUpperCase();
     const notes = col(row, 'notes');
     const nextAction = col(row, 'nextAction');
     const created = last ?? today;
@@ -133,7 +136,7 @@ export const buildImport = (text: string, existing: Customer[], today = todayISO
       id: generateId(),
       name, company, email, status,
       dealValue: amount,
-      dealCurrency: (CURRENCIES as readonly string[]).includes(currency) ? currency : 'USD',
+      dealCurrency: currency,
       lastContact: created,
       createdAt: today,
       statusHistory: [{ status, date: today }],

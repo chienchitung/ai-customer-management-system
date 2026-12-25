@@ -3,7 +3,7 @@ import { Customer } from '../types';
 import { isCloud } from '../lib/supabase';
 import { loadCustomers, saveCustomers } from '../lib/storage';
 import { deleteCustomers, fetchCustomers, upsertCustomers } from '../lib/remoteStore';
-import { Snapshot, diffCustomers, snapshotOf } from '../lib/sync';
+import { Snapshot, diffCustomers, mergeRemote, snapshotOf } from '../lib/sync';
 
 export type SyncStatus = 'local' | 'loading' | 'saving' | 'saved' | 'error';
 
@@ -27,30 +27,43 @@ export const useCustomerStore = (userId: string | null, localFallback: () => Cus
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const [localSaveFailed, setLocalSaveFailed] = useState(false);
 
-  // Initial load for the signed-in user.
-  useEffect(() => {
-    if (!isCloud || !userId) return;
-    let cancelled = false;
-    setLoaded(false);
+  // What was on screen when loading began; edits are measured against it (see mergeRemote).
+  const loadBase = useRef<Snapshot>(new Map());
+  const loadId = useRef(0);
+
+  const load = useCallback(async () => {
+    const id = ++loadId.current;
     setStatus('loading');
     try {
-      const cached = localStorage.getItem(cacheKey(userId));
-      if (cached) setCustomers(JSON.parse(cached));
+      const remote = await fetchCustomers();
+      if (id !== loadId.current) return;
+      synced.current = snapshotOf(remote);
+      setCustomers(mergeRemote(loadBase.current, latest.current, remote));
+      setLoaded(true);
+      setStatus('saved');
+    } catch (err) {
+      console.error('Failed to load customers:', err);
+      if (id === loadId.current) setStatus('error');
+    }
+  }, []);
+
+  const cancelLoad = useCallback(() => { loadId.current++; }, []);
+
+  // Initial load for the signed-in user, showing the cached list meanwhile.
+  useEffect(() => {
+    if (!isCloud || !userId) return;
+    let cached: Customer[] = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(cacheKey(userId)) ?? '[]');
+      if (Array.isArray(raw)) cached = raw;
     } catch { /* ignore */ }
-    fetchCustomers()
-      .then(remote => {
-        if (cancelled) return;
-        synced.current = snapshotOf(remote);
-        setCustomers(remote);
-        setLoaded(true);
-        setStatus('saved');
-      })
-      .catch(err => {
-        console.error('Failed to load customers:', err);
-        if (!cancelled) setStatus('error');
-      });
-    return () => { cancelled = true; };
-  }, [userId]);
+    loadBase.current = snapshotOf(cached);
+    latest.current = cached;
+    setCustomers(cached);
+    setLoaded(false);
+    void load();
+    return cancelLoad;
+  }, [userId, load, cancelLoad]);
 
   const flush = useCallback(async () => {
     if (!isCloud || !userId || flushing.current) return;
@@ -98,5 +111,6 @@ export const useCustomerStore = (userId: string | null, localFallback: () => Cus
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [status]);
 
-  return { customers, setCustomers, status, loaded, retry: flush, localSaveFailed };
+  // Until the server list has loaded, retry means loading again, never saving the cache over it.
+  return { customers, setCustomers, status, loaded, retry: loaded ? flush : load, localSaveFailed };
 };

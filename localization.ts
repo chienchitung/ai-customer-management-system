@@ -164,6 +164,7 @@ const translations = {
             pages: '{n} pages', truncated: 'Only the first part of a long document was read.',
             type: { quote_request: 'Quote request', quote: 'Quote', purchase_order: 'Purchase order', contract: 'Contract', invoice: 'Invoice', other: 'Document' },
             customer: 'Customer', newCustomer: 'New customer from this document', noCounterparty: 'The document names no customer. Pick the customer to log it under.', match: { email: 'matched by email', ai: 'matched by AI', company: 'matched by company name', none: 'no match found' },
+            unsupportedAmount: 'The amount is {amount}. This currency is not supported, so the deal value was left unchanged.',
             dates: 'Key dates', watch: 'Check before you act', changes: 'Proposed updates', noChanges: 'Nothing to update. The document will be logged as a note.',
             change: { dealValue: 'Deal value', status: 'Stage', nextAction: 'Next action', painPoints: 'Add pain points', competitors: 'Add competitors' },
             showText: 'Show what ComPDF read', apply: 'Apply and log', createCustomer: 'Create customer', applied: 'Document logged for {name}.',
@@ -186,6 +187,7 @@ const translations = {
         data: {
             menu: 'Data', exportJson: 'Export backup (JSON)', exportCsv: 'Export to Excel (CSV)', importCsv: 'Import customers (CSV / Excel)', importJson: 'Import backup (JSON)', resetDemo: 'Reset to demo data',
             importOk: 'Imported {n} customers.', importFail: 'This file is not a valid backup.', confirmImport: 'Replace all current data with {n} customers from the file?', confirmReset: 'Replace all current data with the demo data?',
+            recovered: 'Some saved customers could not be read. A copy of the original data was kept.', downloadCopy: 'Download copy',
             saveFailed: 'Could not save to this browser. Export a backup to avoid losing changes.',
         },
         shortcuts: { title: 'Keyboard shortcuts', palette: 'Command palette', newCustomer: 'New customer', search: 'Search', goToday: 'Today', goManage: 'Management', goDashboard: 'Dashboard', logFocus: 'Log interaction', help: 'Show shortcuts', close: 'Close dialog' },
@@ -408,6 +410,7 @@ const translations = {
             pages: '共 {n} 頁', truncated: '文件較長，只讀取了前面的部分。',
             type: { quote_request: '詢價單', quote: '報價單', purchase_order: '採購單', contract: '合約', invoice: '發票', other: '文件' },
             customer: '客戶', newCustomer: '用這份文件新增客戶', noCounterparty: '文件裡沒有客戶資料，請選擇要記到哪位客戶。', match: { email: '依 Email 對應', ai: 'AI 判斷對應', company: '依公司名稱對應', none: '找不到對應客戶' },
+            unsupportedAmount: '文件金額為 {amount}，系統不支援這個幣別，所以沒有更新交易金額。',
             dates: '重要日期', watch: '處理前要確認', changes: '建議更新', noChanges: '沒有需要更新的欄位，文件會記成一筆備註。',
             change: { dealValue: '交易金額', status: '階段', nextAction: '下一步', painPoints: '新增痛點', competitors: '新增競爭者' },
             showText: '查看 ComPDF 讀到的內容', apply: '套用並記錄', createCustomer: '建立客戶', applied: '已將文件記到 {name}。',
@@ -430,6 +433,7 @@ const translations = {
         data: {
             menu: '資料', exportJson: '匯出備份 (JSON)', exportCsv: '匯出 Excel (CSV)', importCsv: '匯入客戶 (CSV / Excel)', importJson: '匯入備份 (JSON)', resetDemo: '重設為示範資料',
             importOk: '已匯入 {n} 位客戶。', importFail: '檔案不是有效的備份。', confirmImport: '要以檔案中的 {n} 位客戶取代目前所有資料嗎？', confirmReset: '要以示範資料取代目前所有資料嗎？',
+            recovered: '有部分客戶資料無法讀取，原始資料已另外保留一份。', downloadCopy: '下載原始資料',
             saveFailed: '無法儲存到此瀏覽器，請先匯出備份以免遺失資料。',
         },
         shortcuts: { title: '鍵盤快捷鍵', palette: '指令面板', newCustomer: '新增客戶', search: '搜尋', goToday: '今日工作', goManage: '客戶管理', goDashboard: '儀表板', logFocus: '記錄互動', help: '顯示快捷鍵', close: '關閉視窗' },

@@ -83,7 +83,7 @@ export const buildCustomerContext = (customer: Customer): string => {
     `Email: ${customer.email}`,
     `Current Status: ${customer.status}`,
     `Last Contact: ${customer.lastContact}`,
-    customer.dealValue ? `Estimated Deal Value: $${customer.dealValue.toLocaleString()}` : null,
+    customer.dealValue ? `Estimated Deal Value: ${customer.dealCurrency || 'USD'} ${customer.dealValue.toLocaleString('en-US')}` : null,
     customer.keyContacts?.length ? `Key Contacts: ${customer.keyContacts.map(c => `${c.name} (${c.title})`).join(', ')}` : null,
     customer.customerPainPoints?.length ? `Pain Points: ${customer.customerPainPoints.join('; ')}` : null,
     customer.competitors?.length ? `Known Competitors: ${customer.competitors.join(', ')}` : null,
@@ -192,6 +192,7 @@ export interface ExtractedCustomer {
   company: string;
   email: string;
   dealValue?: number;
+  dealCurrency?: string;
   keyContacts?: { name: string; title: string }[];
   customerPainPoints?: string[];
   competitors?: string[];
@@ -215,6 +216,7 @@ ${text}
         company: { type: Type.STRING },
         email: { type: Type.STRING },
         dealValue: { type: Type.NUMBER },
+        dealCurrency: { type: Type.STRING, description: 'ISO 4217 code, only if the text states the currency' },
         keyContacts: {
           type: Type.ARRAY,
           items: { type: Type.OBJECT, properties: { name: { type: Type.STRING }, title: { type: Type.STRING } }, required: ['name', 'title'] },
@@ -277,7 +279,7 @@ If there are fewer than 3 closed deals, or no pattern repeats, say that in one s
 export const analyzeClosedDeals = (customers: Customer[], language: Language): Promise<string> => {
   const closed = customers
     .filter(c => c.status === CustomerStatus.CLOSED_WON || c.status === CustomerStatus.CLOSED_LOST)
-    .map(c => `- ${c.status} | ${c.company} | $${c.dealValue ?? 0} | reason: ${c.closedReason || 'n/a'} | competitors: ${c.competitors?.join(', ') || 'n/a'}`)
+    .map(c => `- ${c.status} | ${c.company} | ${c.dealValue ? `${c.dealCurrency || 'USD'} ${c.dealValue}` : 'n/a'} | reason: ${c.closedReason || 'n/a'} | competitors: ${c.competitors?.join(', ') || 'n/a'}`)
     .join('\n');
   return generateText(
     [{ role: 'user', text: `Closed deals:\n${closed || 'none'}\n\n${ANALYSIS_PROMPT}` }],
