@@ -1,5 +1,9 @@
 import { BrowserContext, Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { DRIVE_URL } from '../playwright.config';
 import { customer, expect, openView, seed, stored, test } from './helpers';
+
+test.use({ baseURL: DRIVE_URL });
 
 /** A Google Drive shared by every browser context that uses it, and Google's sign-in window. */
 class MockGoogle {
@@ -46,10 +50,11 @@ class MockGoogle {
 }
 
 const openAccount = async (page: Page) => {
-  await page.getByRole('button', { name: /本機模式|rep/ }).last().click();
+  await page.getByRole('button', { name: /rep/ }).last().click();
   await page.getByRole('menuitem', { name: '帳號資訊' }).click();
 };
-const signIn = async (page: Page) => { await openAccount(page); await page.getByRole('button', { name: '使用 Google 登入' }).click(); };
+const signInButton = (page: Page) => page.getByRole('button', { name: '使用 Google 登入' });
+const signIn = async (page: Page) => { await page.goto('/'); await signInButton(page).click(); };
 const log = async (page: Page, text: string) => {
   await page.locator('#interaction-log-input').fill(text);
   await page.getByRole('button', { name: '記錄互動', exact: true }).click();
@@ -60,20 +65,18 @@ test('two devices share customers through Drive, and signing out clears the brow
   const google = new MockGoogle();
   await google.install(context);
   await seed(page, [customer('a'), { ...customer('demo-1'), name: 'Example' }]);
-  await openView(page);
   await signIn(page);
   await expect(page.getByRole('dialog')).toContainText('有 1 位客戶，要存到 rep@example.com');
   await page.getByRole('button', { name: '存到 Drive' }).click();
-  await expect(page.getByRole('main').getByText(/已存到 Google Drive/)).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Google Drive' }).first()).toBeVisible();
   expect(google.main!.name).toBe('Pulse CRM 客戶資料.json');
   expect(google.customers.map((c: any) => c.id)).toEqual(['a']); // without the demo customer
 
   const other = await browser.newContext({ locale: 'zh-TW', viewport: { width: 1440, height: 900 }, baseURL: new URL(page.url()).origin });
   await google.install(other);
   const phone = await other.newPage();
-  await openView(phone);
   await signIn(phone); // only demo customers here, so nothing to ask
-  await expect(phone.getByRole('main').getByText(/已存到 Google Drive/)).toBeVisible();
+  await expect(phone.getByRole('status').filter({ hasText: 'Google Drive' }).first()).toBeVisible();
   await openView(phone, 'customers');
   await expect(phone.getByRole('heading', { name: 'Name a', level: 2 })).toBeVisible();
 
@@ -89,7 +92,7 @@ test('two devices share customers through Drive, and signing out clears the brow
   await openAccount(phone);
   await phone.getByRole('main').getByRole('button', { name: '登出' }).click();
   await phone.getByRole('dialog').getByRole('button', { name: '登出' }).click();
-  await expect(phone.getByRole('button', { name: '使用 Google 登入' })).toBeVisible();
+  await expect(signInButton(phone)).toBeVisible();
   expect(await stored(phone)).toEqual([]);
   await phone.waitForTimeout(2500); // longer than the save delay
   expect(google.customers).toHaveLength(1);
@@ -101,7 +104,6 @@ test('an expired sign-in keeps edits here until reconnecting, and refuses anothe
   const google = new MockGoogle();
   await google.install(context);
   await seed(page, [customer('a')]);
-  await openView(page);
   await signIn(page);
   await page.getByRole('button', { name: '存到 Drive' }).click();
   await expect.poll(() => google.customers?.length).toBe(1);
@@ -128,7 +130,6 @@ test('a lost browser copy or a damaged Drive file never deletes customers', asyn
   const google = new MockGoogle();
   await google.install(context);
   await seed(page, [customer('a'), customer('b')]);
-  await openView(page);
   await signIn(page);
   await page.getByRole('button', { name: '存到 Drive' }).click();
   await expect.poll(() => google.customers?.length).toBe(2);
@@ -149,7 +150,6 @@ test('a second tab passes its edits on, and takes over when the first closes', a
   const google = new MockGoogle();
   await google.install(context);
   await seed(page, [customer('a')]);
-  await openView(page);
   await signIn(page);
   await page.getByRole('button', { name: '存到 Drive' }).click();
   await expect.poll(() => google.customers?.length).toBe(1);
@@ -162,17 +162,40 @@ test('a second tab passes its edits on, and takes over when the first closes', a
   await expect.poll(() => google.customers[0].interactions.length, { timeout: 10_000 }).toBe(2);
 });
 
-test('declining to upload, or not granting Drive, changes nothing', async ({ page, context }) => {
+test('nothing but the sign-in page shows before signing in', async ({ page, context }) => {
+  await new MockGoogle().install(context);
+  await seed(page, [customer('a')]);
+  await page.goto('/');
+  await expect(signInButton(page)).toBeVisible();
+  await page.keyboard.press('n');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Name a')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map(v => v.id)).toEqual([]);
+});
+
+test('customers already in the browser: cancel keeps them, or sign in without them', async ({ page, context }) => {
   const google = new MockGoogle();
   await google.install(context);
   await seed(page, [customer('a')]);
-  await openView(page);
   await signIn(page);
+  await page.getByRole('dialog').getByRole('button', { name: '不要存' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '取消' }).click();
-  await expect(page.getByRole('button', { name: '使用 Google 登入' })).toBeEnabled();
+  await expect(signInButton(page)).toBeEnabled();
+  expect(await stored(page)).toHaveLength(1);
+
   await page.evaluate(() => { (window as any).denyDrive = true; });
-  await page.getByRole('button', { name: '使用 Google 登入' }).click();
+  await signInButton(page).click();
   await expect(page.getByText('請勾選 Drive 的授權')).toBeVisible();
   expect(google.files).toEqual([]);
-  expect(await stored(page)).toHaveLength(1);
+
+  await page.evaluate(() => { (window as any).denyDrive = false; });
+  await signInButton(page).click();
+  await page.getByRole('dialog').getByRole('button', { name: '不要存' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('dialog').getByRole('button', { name: '移除並登入' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^customers-.*json$/);
+  await expect.poll(() => google.customers).toEqual([]);
+  expect(await stored(page)).toEqual([]);
 });

@@ -175,7 +175,8 @@ export const translations = {
             kinds: { meeting: 'Meeting', action: 'Follow-up', expiry: 'Product expiry' },
         },
         drive: {
-            title: 'Keep your customers on Google Drive', signIn: 'Sign in with Google', notSynced: 'Not synced', reconnect: 'Reconnect Google', upload: 'Save to Drive', syncNow: 'Sync now', open: 'Open on Drive', discard: 'Sign out and discard',
+            signIn: 'Sign in with Google', notSynced: 'Not synced', reconnect: 'Reconnect Google', upload: 'Save to Drive', dontUpload: 'Don\'t save', removeLocal: 'Remove and sign in',
+            confirmRemoveLocal: 'Sign in without these {n} customers? They will be removed from this browser, and a backup file is downloaded first.', syncNow: 'Sync now', open: 'Open on Drive', discard: 'Sign out and discard',
             intro: 'Sign in to save your customers as a JSON file on your own Google Drive and use them on any device. The app can only reach files it created. This site\'s developer does not store your account or customers.',
             unavailable: 'Google sign-in is not set up on this site yet. Customers are saved only in this browser; export a backup before changing devices.',
             saved: 'Saved to Google Drive', syncing: 'Saving to Google Drive...', expired: 'Your Google sign-in has run out. Changes are kept in this browser until you reconnect.',
@@ -456,7 +457,8 @@ export const translations = {
             kinds: { meeting: '會議', action: '待辦', expiry: '產品到期' },
         },
         drive: {
-            title: '將客戶資料存到 Google Drive', signIn: '使用 Google 登入', notSynced: '尚未同步', reconnect: '重新連線 Google', upload: '存到 Drive', syncNow: '立即同步', open: '在 Drive 開啟', discard: '放棄變更並登出',
+            signIn: '使用 Google 登入', notSynced: '尚未同步', reconnect: '重新連線 Google', upload: '存到 Drive', dontUpload: '不要存', removeLocal: '移除並登入',
+            confirmRemoveLocal: '不帶入這 {n} 位客戶，直接登入嗎？他們會從這個瀏覽器移除，並先下載一份備份檔。', syncNow: '立即同步', open: '在 Drive 開啟', discard: '放棄變更並登出',
             intro: '登入後，客戶資料會以 JSON 檔存在你自己的 Google Drive，換裝置登入就能使用。本網站只能存取自己建立的檔案，開發者不會保存你的帳號或客戶資料。',
             unavailable: '此網站尚未設定 Google 登入。客戶資料只儲存在目前瀏覽器，更換裝置前請先匯出備份。',
             saved: '已存到 Google Drive', syncing: '正在存到 Google Drive...', expired: 'Google 登入已過期，變更會先存在這個瀏覽器，重新連線後再同步。',

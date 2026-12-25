@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { t, tf } from '../localization';
-import { DriveSync, driveAvailable } from '../hooks/useDriveSync';
+import type { DriveSync } from '../hooks/useDriveSync';
 import { useConfirm } from './ConfirmDialog';
 import { useToast } from './Toast';
 import { Avatar } from './ui';
+import { GoogleLogo } from './AuthScreen';
+import { todayISO } from '../lib/dates';
+import { downloadFile, exportJSON } from '../lib/storage';
 
 type Language = 'en' | 'zh';
 
@@ -20,7 +23,14 @@ export const useDriveActions = (drive: DriveSync, language: Language) => {
   return {
     busy,
     connect: () => run(async () => {
-      const problem = await drive.connect((n, email) => confirm(tf('drive.confirmUpload', language, { n, email }), { confirmLabel: t('drive.upload', language) }));
+      const problem = await drive.connect(async (own, email) => {
+        const n = own.length;
+        if (await confirm(tf('drive.confirmUpload', language, { n, email }), { confirmLabel: t('drive.upload', language), cancelLabel: t('drive.dontUpload', language) })) return 'upload';
+        // Someone else's customers on a shared computer: offer a way in that does not take them along.
+        if (!(await confirm(tf('drive.confirmRemoveLocal', language, { n }), { danger: true, confirmLabel: t('drive.removeLocal', language) }))) return 'cancel';
+        downloadFile(`customers-${todayISO()}.json`, exportJSON(own), 'application/json');
+        return 'discard';
+      });
       if (problem && problem !== 'cancelled') toast(t(`drive.problems.${problem}`, language), { tone: 'error' });
     }),
     signOut: () => run(async () => {
@@ -34,7 +44,10 @@ export type DriveActions = ReturnType<typeof useDriveActions>;
 
 /** Shown while saving to Drive needs the user: an expired sign-in, or a problem that will not pass by itself. */
 export const DriveBanner: React.FC<{ drive: DriveSync; actions: DriveActions; language: Language }> = ({ drive, actions, language }) => {
-  if (!drive.account || !['expired', 'full', 'api', 'unreadable'].includes(drive.status)) return null;
+  const { account, status } = drive;
+  if (!account || status === 'saved' || status === 'syncing') return null;
+  // Once the first sync has worked, a dropped connection sorts itself out and only shows in the status.
+  if (account.fileId && (status === 'network' || status === 'other')) return null;
   const expired = drive.status === 'expired';
   return (
     <div className="border-b border-border bg-amber-50 dark:bg-amber-500/10 px-4 md:px-6 py-2 flex flex-wrap items-center gap-2 text-sm" role="status">
@@ -46,15 +59,7 @@ export const DriveBanner: React.FC<{ drive: DriveSync; actions: DriveActions; la
 
 export const DriveSettings: React.FC<{ drive: DriveSync; actions: DriveActions; language: Language }> = ({ drive, actions, language }) => {
   const { account, status } = drive;
-  if (!account) return (
-    <div className="rounded-lg border border-border p-4 space-y-3">
-      <div>
-        <h4 className="font-medium">{t('drive.title', language)}</h4>
-        <p className="text-sm text-text-secondary mt-1">{t(driveAvailable ? 'drive.intro' : 'drive.unavailable', language)}</p>
-      </div>
-      {driveAvailable && <button onClick={actions.connect} disabled={actions.busy} className="btn btn-primary">{t('drive.signIn', language)}</button>}
-    </div>
-  );
+  if (!account) return <p className="rounded-lg bg-secondary p-4 text-sm text-text-secondary">{t('drive.unavailable', language)}</p>;
   return (
     <div className="rounded-lg border border-border p-4 space-y-4">
       <div className="flex items-center gap-3">
@@ -74,3 +79,20 @@ export const DriveSettings: React.FC<{ drive: DriveSync; actions: DriveActions; 
     </div>
   );
 };
+
+/** The only page shown before signing in. */
+export const DriveSignIn: React.FC<{ actions: DriveActions; language: Language; onToggleLanguage: () => void }> = ({ actions, language, onToggleLanguage }) => (
+  <main className="min-h-screen bg-sidebar flex items-center justify-center p-4 text-text-primary">
+    <div className="w-full max-w-sm card shadow-sm p-7 space-y-6">
+      <div className="flex justify-between items-start gap-2">
+        <img src="/pulse-logo.svg" alt="" className="w-11 h-11" />
+        <button onClick={onToggleLanguage} className="btn btn-sm btn-secondary">{language === 'en' ? '中文' : 'EN'}</button>
+      </div>
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight">Pulse CRM</h1>
+        <p className="text-sm text-text-secondary mt-2">{t('drive.intro', language)}</p>
+      </div>
+      <button onClick={actions.connect} disabled={actions.busy} className="btn btn-secondary w-full h-11"><GoogleLogo />{t('drive.signIn', language)}</button>
+    </div>
+  </main>
+);

@@ -20,7 +20,7 @@
 - **銷售產品與到期提醒**：每位客戶可記錄產品、數量、單價與到期日；到期前 30 天起出現在今日工作台，可一鍵安排續約。讀取文件時也會帶出品項。
 - **雙幣別**：支援 15 種幣別，所有金額可同時以自選的兩種幣別顯示並一鍵對調；客戶列表可依交易幣別篩選。
 - **行事曆**：月、週檢視（手機為每日清單），會議、待辦與產品到期日放在一起；安排會議時會提醒時間重疊，會後提醒記錄結果。會議可一鍵加入 Google 日曆或下載 .ics，也能產生 AI 會前簡報。
-- **Google Drive 儲存**（選用）：用 Google 登入後，客戶資料以 JSON 檔存在使用者自己的 Drive，跨裝置同步並每日備份；登出時會從瀏覽器移除。
+- **Google Drive 儲存**：設定 Google 用戶端 ID 後，使用者必須登入，客戶資料以 JSON 檔存在使用者自己的 Drive，跨裝置同步並每日備份；登出時會從瀏覽器移除。
 - **儀表板**：加權預測、成交率、階段轉換率與停留天數、每週活動量、成交 / 流失原因與 AI 規律分析。
 - **跟進不漏接**：記錄互動後立即詢問下一步（明天／3 天後／下週）；下一步可一鍵加入 Google 日曆或下載 .ics；可開啟每日桌面到期提醒，分頁標題顯示待辦數。
 - **互動記錄**：可編輯、刪除（可復原）。
@@ -43,8 +43,8 @@
 - 所有金鑰（Gemini、ComPDF、Google client secret、Supabase service role）只存在伺服器端。
 - ComPDF 直接呼叫 ComPDF v2 API（與官方 [ComPDF MCP](https://github.com/ComPDFKit/compdf-mcp) 包裝的是同一組端點），不需另外架設 MCP 服務；設定 `COMPDF_API_KEY` 即可啟用。
 - Google refresh token 存在 `google_tokens` 表，瀏覽器端無任何讀取權限。
-- **Google Drive 模式**：未設定 Supabase、但設定了 `VITE_GOOGLE_CLIENT_ID` 時，可用 Google 登入。瀏覽器直接呼叫 Drive API（權限 `drive.file`，只能存取本網站建立的檔案），帳號與客戶資料不經過也不儲存於伺服器；約一小時的存取權杖只存在瀏覽器，過期後按「重新連線」。兩台裝置同時修改會逐欄合併（`lib/driveSync.ts`）。AI 與文件讀取仍會將相關內容送到 Gemini／ComPDF。
-- 未設定 Supabase 時為「本機模式」：不需登入、資料存於瀏覽器，適合試用與開發。
+- **Google Drive 模式**：未設定 Supabase、但設定了 `VITE_GOOGLE_CLIENT_ID` 時，**必須用 Google 登入**才能使用。瀏覽器直接呼叫 Drive API（權限 `drive.file`，只能存取本網站建立的檔案），帳號與客戶資料不經過也不儲存於伺服器；約一小時的存取權杖只存在瀏覽器，過期後按「重新連線」。兩台裝置同時修改會逐欄合併（`lib/driveSync.ts`）。AI 與文件讀取仍會將相關內容送到 Gemini／ComPDF。
+- Supabase 與 Google 用戶端 ID 都沒設定時（開發、試用）：不需登入、資料存於瀏覽器，適合試用與開發。
 - 正式環境（Vercel）未設定 Supabase 時，AI 與文件讀取**不需登入即可使用**，只有共用的每日上限（`AI_DAILY_LIMIT`，預設 300 次）防止暴量。要限制使用者時，設定 `APP_ACCESS_CODE`：第一次使用 AI 時輸入存取碼，瀏覽器會記住，沒有存取碼的人無法使用你的 Gemini／ComPDF 額度。Gmail 整合仍需 Supabase 登入。
 
 ## 部署步驟

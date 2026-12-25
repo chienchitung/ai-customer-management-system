@@ -25,7 +25,7 @@ const remove = (...keys: string[]) => { try { keys.forEach(k => localStorage.rem
 
 const problemOf = (err: unknown): ConnectProblem => (err instanceof SignInError || err instanceof DriveError ? err.problem : 'other');
 
-/** Whether Google sign-in is offered: it needs a client ID, and replaces the Supabase mode. */
+/** With a Google client ID (and no Supabase), signing in is required and customers are kept on the user's Drive. */
 export const driveAvailable = !isCloud && !!GOOGLE_CLIENT_ID;
 
 /**
@@ -154,7 +154,7 @@ export const useDriveSync = (customers: Customer[], setCustomers: React.Dispatch
   }, [sync]);
 
   /** Signs in, or renews an expired sign-in. Call from a click. Returns what went wrong, or null. */
-  const connect = useCallback(async (mayUpload: (n: number, email: string) => Promise<boolean>): Promise<ConnectProblem | null> => {
+  const connect = useCallback(async (askAboutLocal: (own: Customer[], email: string) => Promise<'upload' | 'discard' | 'cancel'>): Promise<ConnectProblem | null> => {
     const known = read<DriveAccount>(ACCOUNT_KEY);
     try {
       const token = await requestToken(known?.email);
@@ -168,7 +168,9 @@ export const useDriveSync = (customers: Customer[], setCustomers: React.Dispatch
         return null;
       }
       const own = latest.current.filter(c => !isDemoCustomer(c));
-      if (own.length && !(await mayUpload(own.length, user.email))) return 'cancelled';
+      const choice = own.length ? await askAboutLocal(own, user.email) : 'discard';
+      if (choice === 'cancel') return 'cancelled';
+      setCustomers(choice === 'upload' ? own : []);
       remove(BASE_KEY);
       base.current = null;
       saveToken(token);
@@ -176,7 +178,7 @@ export const useDriveSync = (customers: Customer[], setCustomers: React.Dispatch
       saveAccount({ id: user.id, email: user.email });
       return null;
     } catch (err) { return problemOf(err); }
-  }, [saveAccount, setStatus, sync]);
+  }, [saveAccount, setCustomers, setStatus, sync]);
 
   /**
    * Saves what is left to Drive, then removes the customers from this browser. When that save fails,
@@ -210,7 +212,10 @@ export const useDriveSync = (customers: Customer[], setCustomers: React.Dispatch
     return true;
   }, [setCustomers, currentBase, isSynced]);
 
-  return { account, status, sync, connect, signOut };
+  /** False on a new device until the first answer from Drive, when an empty list does not mean there are no customers. */
+  const ready = !account || !!account.fileId || status !== 'syncing';
+
+  return { account, status, ready, sync, connect, signOut };
 };
 
 export type DriveSync = ReturnType<typeof useDriveSync>;

@@ -26,10 +26,8 @@ export const SettingsMenu: React.FC<{
   language: Language; userEmail: string | null;
   onOpenSettings: (section: SettingsSection) => void;
   onShowShortcuts: () => void; onSignOut: () => void;
-  /** Present when signing in is possible and has not happened. */
-  onSignIn?: () => void;
   variant?: 'icon' | 'account';
-}> = ({ language, userEmail, onOpenSettings, onShowShortcuts, onSignOut, onSignIn, variant = 'icon' }) => {
+}> = ({ language, userEmail, onOpenSettings, onShowShortcuts, onSignOut, variant = 'icon' }) => {
   const zh = language === 'zh';
   const name = userEmail?.split('@')[0] || (zh ? '本機模式' : 'Local mode');
   const identity = userEmail ? <Avatar name={name} size="sm" /> : <span className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center" aria-hidden="true"><Monitor className="w-5 h-5" /></span>;
@@ -51,7 +49,6 @@ export const SettingsMenu: React.FC<{
       <Menu.Content side={variant === 'account' ? 'right' : 'bottom'} align="end" sideOffset={8} collisionPadding={12} className="z-[100] w-64 max-w-[calc(100vw-24px)] rounded-xl border border-border bg-surface p-1.5 text-text-primary shadow-xl outline-none">
         <Menu.Label className="px-2 py-3"><span className="block text-sm font-semibold">{name}</span><span className="block text-xs text-text-secondary truncate">{userEmail || (zh ? '尚未登入雲端帳號' : 'No cloud account signed in')}</span></Menu.Label>
         <Menu.Separator className="h-px bg-border my-1" />
-        {onSignIn && <><Menu.Item onSelect={onSignIn} className="px-3 py-2.5 text-sm font-medium text-primary rounded-md cursor-pointer outline-none data-[highlighted]:bg-secondary">{t('drive.signIn', language)}</Menu.Item><Menu.Separator className="h-px bg-border my-1" /></>}
         {entries.map(([section, label]) => <Menu.Item key={section} onSelect={() => onOpenSettings(section)} className="px-3 py-2.5 text-sm rounded-md cursor-pointer outline-none data-[highlighted]:bg-secondary">{label}</Menu.Item>)}
         <Menu.Separator className="h-px bg-border my-1" />
         <Menu.Item onSelect={onShowShortcuts} className="px-3 py-2.5 text-sm rounded-md cursor-pointer outline-none data-[highlighted]:bg-secondary">{zh ? '說明與快捷鍵' : 'Help & shortcuts'}</Menu.Item>

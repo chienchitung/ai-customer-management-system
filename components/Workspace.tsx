@@ -15,8 +15,8 @@ import { CommandPalette, Sidebar } from './Shell';
 import { ViewListIcon, ViewGridIcon, PlusIcon, ChatbotIcon, PasteIcon, SearchIcon, DocumentIcon, CalendarIcon } from './icons';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useDueReminders } from '../hooks/useDueReminders';
-import { DriveBanner, useDriveActions } from './DriveAccount';
-import { driveAvailable, useDriveSync } from '../hooks/useDriveSync';
+import { DriveActions, DriveBanner, DriveSignIn, useDriveActions } from './DriveAccount';
+import { DriveSync, driveAvailable, useDriveSync } from '../hooks/useDriveSync';
 import { useCustomerStore } from '../hooks/useCustomerStore';
 import { isCloud } from '../lib/supabase';
 import { t, tf } from '../localization';
@@ -67,20 +67,29 @@ interface WorkspaceProps {
   onSignOut: () => void;
 }
 
-/**
- * The signed-in workspace. Owns customer data and all dialogs.
- */
-export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId, userEmail, onSignOut }) => {
+/** Owns the customer data. With Google sign-in set up, nothing but the sign-in page shows until the user is signed in. */
+export const Workspace: React.FC<WorkspaceProps> = props => {
+  const { prefs: { language }, updatePrefs, userId } = props;
+  const store = useCustomerStore(userId, () => createDemoCustomers(language));
+  const drive = useDriveSync(store.customers, store.setCustomers); // after the store: it relies on the store's effects running first
+  const driveActions = useDriveActions(drive, language);
+  if (driveAvailable && !drive.account) {
+    return <DriveSignIn actions={driveActions} language={language} onToggleLanguage={() => updatePrefs({ language: language === 'en' ? 'zh' : 'en' })} />;
+  }
+  return <WorkspaceView {...props} store={{ ...store, loaded: store.loaded && drive.ready }} drive={drive} driveActions={driveActions} />;
+};
+
+interface WorkspaceViewProps extends WorkspaceProps { store: ReturnType<typeof useCustomerStore>; drive: DriveSync; driveActions: DriveActions }
+
+/** The signed-in workspace, with all dialogs. */
+const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userEmail, onSignOut, store, drive, driveActions }) => {
   const toast = useToast();
   const confirm = useConfirm();
   const { language, theme, viewMode, mainView, isAIAssistantOpen } = prefs;
   // Below 1280px the expanded sidebar would squeeze the content, so it shows as an icon rail.
   const isWideScreen = useMediaQuery('(min-width: 1280px)');
   const sidebarCollapsed = prefs.sidebarCollapsed || !isWideScreen;
-  const store = useCustomerStore(userId, () => createDemoCustomers(language));
   const { customers, setCustomers } = store;
-  const drive = useDriveSync(customers, setCustomers); // after the store: it relies on the store's effects running first
-  const driveActions = useDriveActions(drive, language);
   const [legacy, setLegacy] = useState<Customer[]>(() => (isCloud ? readLegacyCustomers() : []));
 
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
@@ -296,7 +305,6 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
 
   const settingsProps = {
     language, userEmail: userEmail ?? drive.account?.email ?? null,
-    onSignIn: driveAvailable && !drive.account ? driveActions.connect : undefined,
     onOpenSettings: setSettingsSection,
     onShowShortcuts: () => setIsShortcutsOpen(true),
     onSignOut: drive.account ? driveActions.signOut : onSignOut,
