@@ -1,5 +1,5 @@
 import { MeetingDraft } from '../calendar/MeetingModal';
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { convertMoney } from '../../lib/currency';
 import { Customer, CustomerStatus, Interaction, NextAction, Meeting } from '../../types';
 import { t, tf, translateStatus } from '../../localization';
@@ -10,8 +10,8 @@ import { isOpen, STALE_DAYS } from '../../lib/insights';
 import { DealAmount, useCurrency } from '../Currency';
 import AIAssistant from '../AIAssistant';
 import { useConfirm } from '../ConfirmDialog';
-import { Avatar, STATUS_DOT } from '../ui';
-import { PlusIcon, ArrowLeftIcon, SearchIcon, FilterIcon, CloseIcon } from '../icons';
+import { StatusBadge } from '../ui';
+import { PlusIcon, SearchIcon, FilterIcon, CloseIcon } from '../icons';
 import { CustomerDetails } from './CustomerDetails';
 import { BulkBar } from './BulkBar';
 
@@ -27,6 +27,7 @@ export interface CustomerDashboardProps {
   onEditCustomer: (customer: Customer) => void;
   language: 'en' | 'zh';
   isAIAssistantOpen: boolean;
+  onOpenAIAssistant: () => void;
   onCloseAIAssistant: () => void;
   onSetNextAction: (customerId: string, action: NextAction | undefined) => void;
   onSnooze: (customerId: string, days: number) => void;
@@ -54,6 +55,7 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
   onEditCustomer,
   language,
   isAIAssistantOpen,
+  onOpenAIAssistant,
   onCloseAIAssistant,
   onSetNextAction,
   onSnooze,
@@ -78,17 +80,11 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
     }, [customers]);
     const today = todayISO();
     const confirm = useConfirm();
-    // Side-by-side AI column needs ~1440px (sidebar + list + details + AI). Between 1024 and 1440px
-    // (common on laptops with display scaling) it slides over the details from the right; below that
-    // it stacks under the details.
+    // Side-by-side AI column needs ~1440px (sidebar + list + details + AI). Below that it slides
+    // over the details from the right, and on a phone it covers the screen.
     const isLargeScreen = useMediaQuery('(min-width: 1440px)');
-    const isDesktop = useMediaQuery('(min-width: 1024px)');
-    const aiMode: 'column' | 'drawer' | 'stacked' = isLargeScreen ? 'column' : isDesktop ? 'drawer' : 'stacked';
-    const stackedAIRef = useRef<HTMLDivElement>(null);
-    // When the assistant opens below the details, bring it into view.
-    useEffect(() => {
-        if (isAIAssistantOpen && aiMode === 'stacked') stackedAIRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, [isAIAssistantOpen, aiMode]);
+    const aiMode: 'column' | 'drawer' = isLargeScreen ? 'column' : 'drawer';
+    const [selecting, setSelecting] = useState(false);
     useEffect(() => {
         if (!isAIAssistantOpen || aiMode !== 'drawer') return;
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role=dialog][aria-modal=true]')) onCloseAIAssistant(); };
@@ -184,10 +180,10 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
             {/* Customer List Panel (Sidebar on desktop, full view on mobile) */}
             <div className={`
                 ${selectedCustomer ? 'hidden lg:flex' : 'flex'}
-                w-full lg:w-72 xl:w-80 flex-shrink-0
+                w-full lg:w-80 xl:w-[21rem] flex-shrink-0
                 flex-col lg:border-r border-border
             `}>
-                <div className="p-3 border-b border-border">
+                <div className="px-4 pt-3 pb-2 border-b border-border">
                   <div className="flex items-center gap-2">
                     <div className="relative flex-grow">
                       <input
@@ -215,15 +211,17 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                   </div>
                   <div className="flex items-center justify-between gap-2 mt-2 text-xs text-text-secondary">
                     <span aria-live="polite">{tf('sort.count', language, { n: sortedCustomers.length })}</span>
+                    <span className="flex-grow" />
+                    <button type="button" onClick={() => { setSelecting(!selecting); setSelectedIds(new Set()); }} aria-pressed={selecting} className="coarse-only px-2 py-2 text-primary font-medium">{t(selecting ? 'bulk.done' : 'bulk.select', language)}</button>
                     <label className="flex items-center gap-1">
-                      {t('sort.label', language)}
+                      <span className="sr-only">{t('sort.label', language)}</span>
                       <select value={sortBy} onChange={e => setSortBy(e.target.value as SortKey)} className="bg-transparent text-text-primary font-medium rounded-md px-1 py-1 cursor-pointer">
                         {SORT_KEYS.map(k => <option key={k} value={k}>{t(`sort.${k}`, language)}</option>)}
                       </select>
                     </label>
                   </div>
                   {showAdvancedFilters && (
-                    <div className="p-3 mt-3 space-y-3 rounded-md border border-border bg-secondary/40">
+                    <div className="p-3 mt-3 space-y-3 rounded-md bg-secondary">
                         <div>
                             <label className="text-xs font-medium text-text-secondary">{t('filters.status', language)}</label>
                             <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="input mt-1">
@@ -278,7 +276,7 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                         }}
                     />
                 )}
-                <ul className="p-2 space-y-px flex-grow overflow-y-auto">
+                <ul className={`select-list ${selecting ? 'selecting' : ''} flex-grow overflow-y-auto`}>
                 {sortedCustomers.map(customer => {
                     const due = customer.nextAction?.dueDate;
                     const overdue = isOpen(customer) && !!due && due < today;
@@ -288,11 +286,11 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                     return (
                     <li
                         key={customer.id}
-                        className={`group px-2 py-2 rounded-md transition-colors flex items-center gap-2.5 ${
-                            selectedCustomer?.id === customer.id ? 'bg-secondary' : 'hover:bg-secondary/60'
+                        className={`group relative pl-4 pr-4 border-b border-border transition-colors flex items-center gap-2 ${
+                            selectedCustomer?.id === customer.id ? 'bg-secondary before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary' : 'hover:bg-secondary/60'
                         }`}
                     >
-                        <label className="flex-shrink-0 flex items-center justify-center w-7 h-8 cursor-pointer" onClick={e => e.stopPropagation()}>
+                        <label className="select-box flex-shrink-0 flex items-center justify-center w-7 h-11 -ml-1.5 cursor-pointer" onClick={e => e.stopPropagation()}>
                             <input
                                 type="checkbox"
                                 aria-label={tf('bulk.selectOne', language, { name: customer.name })}
@@ -307,27 +305,23 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                             type="button"
                             onClick={() => onSelectCustomer(customer.id)}
                             aria-current={selectedCustomer?.id === customer.id ? 'true' : undefined}
-                            className="flex-grow min-w-0 flex items-center gap-2.5 text-left rounded-md"
+                            className="flex-grow min-w-0 py-3 text-left"
                         >
-                        <Avatar name={customer.name} />
-                        <div className="flex-grow min-w-0">
-                            <div className="flex justify-between items-center gap-2">
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                    <p className="text-sm font-medium text-text-primary truncate">{customer.name}</p>
-                                    {isDemoCustomer(customer) && <span className="flex-shrink-0 text-[10px] font-medium px-1 py-px rounded border border-amber-300 text-amber-800 dark:border-amber-500/40 dark:text-amber-300">{t('demo.tag', language)}</span>}
-                                </div>
-                                <span className="flex-shrink-0 whitespace-nowrap text-xs text-text-secondary">
+                            <span className="flex justify-between items-baseline gap-3">
+                                <span className="text-[15px] font-medium text-text-primary truncate">{customer.name}</span>
+                                <span className="flex-shrink-0 whitespace-nowrap text-[13px] text-text-secondary">
                                     {overdue ? <span className="text-rose-700 dark:text-rose-400 font-medium">{t('todayView.overdue', language)}</span>
                                     : dueToday ? <span className="text-amber-700 dark:text-amber-400 font-medium">{t('todayView.dueToday', language)}</span>
-                                    : since !== null ? <span className={stale ? 'text-sky-700 dark:text-sky-400 font-medium' : ''}>{tf('lastContactAgo', language, { n: since })}</span> : null}
+                                    : since !== null ? <span className={stale ? 'text-text-primary font-medium' : ''}>{tf('lastContactAgo', language, { n: since })}</span> : null}
                                 </span>
-                            </div>
-                            <div className="flex items-start gap-1.5 text-xs text-text-secondary min-w-0">
-                                <span className={`w-1.5 h-1.5 mt-[5px] rounded-full flex-shrink-0 ${STATUS_DOT[customer.status]}`} title={translateStatus(customer.status, language)} />
-                                <span className="truncate">{customer.company}</span>
-                                {customer.dealValue ? <span className="ml-auto flex-shrink-0 tabular-nums text-right"><DealAmount customer={customer} /></span> : null}
-                            </div>
-                        </div>
+                            </span>
+                            <span className="flex justify-between items-end gap-3 mt-0.5 text-[13px] text-text-secondary">
+                                <span className="min-w-0">
+                                    <span className="block truncate">{customer.company}{isDemoCustomer(customer) && ` · ${t('demo.tag', language)}`}</span>
+                                    <StatusBadge status={customer.status} language={language} className="mt-1" />
+                                </span>
+                                {customer.dealValue ? <span className="flex-shrink-0 tabular-nums text-right text-text-primary"><DealAmount customer={customer} /></span> : null}
+                            </span>
                         </button>
                     </li>
                     );
@@ -344,19 +338,9 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                 <div className="flex h-full min-w-0">
                     <div
                         key={`${selectedCustomer.id}-${language}`}
-                        className="flex-auto overflow-y-auto min-w-0"
+                        className="pane flex-auto overflow-y-auto min-w-0"
                     >
-                      <div className="max-w-3xl mx-auto px-4 md:px-8 py-6 space-y-5">
-                        {/* Back button for mobile */}
-                        <button
-                            onClick={() => onSelectCustomer(null)}
-                            className="lg:hidden btn btn-ghost btn-sm -ml-2"
-                            aria-label={t('allCustomers', language)}
-                        >
-                            <ArrowLeftIcon className="w-4 h-4" />
-                            <span>{t('allCustomers', language)}</span>
-                        </button>
-
+                      <div className="max-w-5xl mx-auto px-4 md:px-8 pt-5 md:pt-7 pb-10 space-y-6">
                         <CustomerDetails
                             customer={selectedCustomer}
                             onAddInteraction={onAddInteraction}
@@ -364,6 +348,7 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                             onDeleteInteraction={onDeleteInteraction}
                             onUpdateCustomer={onUpdateCustomer}
                             onEditCustomer={() => onEditCustomer(selectedCustomer)}
+                            onOpenAssistant={onOpenAIAssistant}
                             onReadDocument={() => onReadDocument(selectedCustomer.id)}
                             onOpenMeeting={onOpenMeeting}
                             onLogMeeting={onLogMeeting}
@@ -375,17 +360,12 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                             }}
                             language={language}
                         />
-                        {aiMode === 'stacked' && isAIAssistantOpen && (
-                            <div ref={stackedAIRef} className="h-[600px] card overflow-hidden scroll-mt-4">
-                                <AIAssistant customer={selectedCustomer} language={language} onAddInteraction={onAddInteraction} onSetNextAction={onSetNextAction} />
-                            </div>
-                        )}
                       </div>
                     </div>
                     {aiMode === 'drawer' && isAIAssistantOpen && (
-                    <aside className="fixed top-0 right-0 bottom-0 z-40 w-[400px] max-w-[85vw] bg-surface border-l border-border shadow-2xl animate-fade-in" aria-label={t('aiAssistant', language)}>
+                    <aside className="fixed top-0 right-0 bottom-0 z-40 w-full sm:w-[400px] bg-surface sm:border-l border-border sm:shadow-2xl" aria-label={t('aiAssistant', language)}>
                         {/* The assistant has its own header; the close button sits in its empty right corner. */}
-                        <button onClick={onCloseAIAssistant} className="btn btn-ghost btn-icon absolute top-2.5 right-2.5 z-10" aria-label={language === 'zh' ? '關閉 AI 助理' : 'Close AI assistant'} title={language === 'zh' ? '關閉（Esc）' : 'Close (Esc)'}>
+                        <button onClick={onCloseAIAssistant} className="btn btn-ghost btn-icon absolute top-1.5 right-2 z-10" aria-label={language === 'zh' ? '關閉 AI 助理' : 'Close AI assistant'} title={language === 'zh' ? '關閉（Esc）' : 'Close (Esc)'}>
                             <CloseIcon className="w-4 h-4" />
                         </button>
                         <div className="h-full overflow-hidden">

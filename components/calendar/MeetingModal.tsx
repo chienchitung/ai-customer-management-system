@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Modal from '../Modal';
 import { MarkdownRenderer } from '../Markdown';
 import { aiErrorMessage } from '../Dialogs';
-import { CalendarIcon, SparklesIcon, TrashIcon } from '../icons';
+import { CalendarIcon, TrashIcon } from '../icons';
 import { Customer, Meeting } from '../../types';
 import { t, tf } from '../../localization';
 import { googleCalendarUrl, icsFile } from '../../lib/calendar';
@@ -96,8 +96,8 @@ export const MeetingModal: React.FC<{
         <label className="block"><span className={label}>{t('meetings.title', language)} *</span>
           <input value={form.title} onChange={e => set({ title: e.target.value })} className="input" />
         </label>
-        <div className="grid grid-cols-2 sm:grid-cols-[1fr,8rem,8rem] gap-3">
-          <label className="col-span-2 sm:col-span-1"><span className={label}>{t('meetings.date', language)}</span>
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-[1fr,9rem,9rem] gap-3">
+          <label className="min-[380px]:col-span-2 sm:col-span-1"><span className={label}>{t('meetings.date', language)}</span>
             <input type="date" value={form.date} onChange={e => set({ date: e.target.value })} className="input" /></label>
           <label><span className={label}>{t('meetings.start', language)}</span>
             {/* Moving the start keeps the length. */}
@@ -123,7 +123,7 @@ export const MeetingModal: React.FC<{
           <div className="flex flex-wrap gap-1.5 border-t border-border pt-3">
             {isUrl && <a href={saved.location} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">{t('meetings.join', language)}</a>}
             {!saved.logged && <button type="button" disabled={form !== initial} onClick={() => onLog(customer.id, saved)} className="btn btn-secondary btn-sm">{t('meetings.log', language)}</button>}
-            <button type="button" onClick={loadBrief} disabled={brief?.loading} className="btn btn-secondary btn-sm"><SparklesIcon className="w-4 h-4 text-primary" />{t(brief?.loading ? 'generating' : 'meetings.brief', language)}</button>
+            <button type="button" onClick={loadBrief} disabled={brief?.loading} className="btn btn-secondary btn-sm">{t(brief?.loading ? 'generating' : 'meetings.brief', language)}</button>
             <a href={googleCalendarUrl(calendarEvent(customer, saved))} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm"><CalendarIcon className="w-4 h-4" />{t('calendar.google', language)}</a>
             <button type="button" className="btn btn-ghost btn-sm" title={t('calendar.icsTitle', language)}
               onClick={() => downloadFile(`${customer.name}-${saved.date}.ics`, icsFile(calendarEvent(customer, saved), saved.id), 'text/calendar;charset=utf-8')}>.ics</button>

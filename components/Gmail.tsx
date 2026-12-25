@@ -10,7 +10,6 @@ import { organizeMeetingNotes } from '../services/geminiService';
 import { toISODate, todayISO } from '../lib/dates';
 import { formatDate } from '../lib/format';
 import { aiErrorMessage } from './Dialogs';
-import { SparklesIcon } from './icons';
 
 type Language = 'en' | 'zh';
 
@@ -152,7 +151,7 @@ export const GmailPanel: React.FC<{
                     <>
                       <button className={`${btn} btn-secondary`} onClick={() => { quickLog(m); toast(t('gmail.loggedToast', language)); }}>{t('gmail.log', language)}</button>
                       <button className={`${btn} btn-ghost text-primary`} disabled={busyId !== null} onClick={() => aiLog(m)}>
-                        <SparklesIcon className="w-3.5 h-3.5" />{busyId === m.id ? t('logger.organizing', language) : t('gmail.aiLog', language)}
+                        {busyId === m.id ? t('logger.organizing', language) : t('gmail.aiLog', language)}
                       </button>
                     </>
                   )}

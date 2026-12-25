@@ -5,7 +5,7 @@ import { organizeMeetingNotes, OrganizedNotes } from '../../services/geminiServi
 import { todayISO, addDays } from '../../lib/dates';
 import { isOpen } from '../../lib/insights';
 import { aiErrorMessage } from '../Dialogs';
-import { CalendarIcon, SparklesIcon, MicrophoneIcon, CheckIcon } from '../icons';
+import { CalendarIcon, MicrophoneIcon, CheckIcon } from '../icons';
 
 // Minimal typing for the Web Speech API (not in the standard TS DOM lib).
 type SpeechRecognitionLike = {
@@ -133,7 +133,7 @@ export const InteractionLogger: React.FC<{
   };
 
   return (
-    <form onSubmit={handleSubmit} className="card overflow-hidden focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/15 transition" aria-label={t('logNewInteraction', language)}>
+    <form onSubmit={handleSubmit} className="rounded-lg border border-text-secondary/40 overflow-hidden focus-within:border-primary transition-colors" aria-label={t('logNewInteraction', language)}>
       <textarea
         id="interaction-log-input"
         value={summary}
@@ -145,9 +145,9 @@ export const InteractionLogger: React.FC<{
         rows={2}
       />
       <div className="flex items-center gap-1.5 px-3 pb-2 flex-wrap">
-          <button type="button" onClick={() => handleQuickLog('followUp', InteractionType.EMAIL)} className="btn btn-sm btn-ghost border border-dashed border-border">{t('quickLog.followUp', language)}</button>
-          <button type="button" onClick={() => handleQuickLog('voicemail', InteractionType.CALL)} className="btn btn-sm btn-ghost border border-dashed border-border">{t('quickLog.voicemail', language)}</button>
-          <button type="button" onClick={() => handleQuickLog('meetingScheduled', InteractionType.MEETING)} className="btn btn-sm btn-ghost border border-dashed border-border">{t('quickLog.meetingScheduled', language)}</button>
+          <button type="button" onClick={() => handleQuickLog('followUp', InteractionType.EMAIL)} className="btn btn-sm bg-secondary hover:bg-border">{t('quickLog.followUp', language)}</button>
+          <button type="button" onClick={() => handleQuickLog('voicemail', InteractionType.CALL)} className="btn btn-sm bg-secondary hover:bg-border">{t('quickLog.voicemail', language)}</button>
+          <button type="button" onClick={() => handleQuickLog('meetingScheduled', InteractionType.MEETING)} className="btn btn-sm bg-secondary hover:bg-border">{t('quickLog.meetingScheduled', language)}</button>
       </div>
 
       {askNext && (
@@ -168,7 +168,7 @@ export const InteractionLogger: React.FC<{
 
       {aiResult && (
         <div className="mx-3 mb-3 p-3 rounded-md border border-primary/30 bg-primary/5 space-y-1.5 text-sm">
-          <p className="text-xs font-medium flex items-center gap-1 text-primary"><SparklesIcon className="w-3.5 h-3.5" />{t('logger.aiResult', language)}</p>
+          <p className="text-xs font-medium flex items-center gap-1 text-primary">{t('logger.aiResult', language)}</p>
           <p><span className="chip mr-1.5">{translateInteractionType(aiResult.type, language)}</span>{aiResult.summary}</p>
           {aiResult.nextActionDescription && (
             <p className="flex items-center gap-1.5"><CalendarIcon className="w-4 h-4 text-text-secondary" />{aiResult.nextActionDescription} {aiResult.nextActionDueDate && <span className="text-text-secondary">({aiResult.nextActionDueDate})</span>}</p>
@@ -183,7 +183,7 @@ export const InteractionLogger: React.FC<{
         </div>
       )}
 
-      <div className="flex justify-between items-center gap-2 flex-wrap px-3 py-2 border-t border-border bg-secondary/40">
+      <div className="flex justify-between items-center gap-2 flex-wrap px-3 py-2 border-t border-border">
         <div className="flex items-center gap-1">
           <select
             value={type}
@@ -202,7 +202,6 @@ export const InteractionLogger: React.FC<{
         </div>
         <div className="flex items-center gap-1.5">
           <button type="button" onClick={organize} disabled={!summary.trim() || organizing} className="btn btn-sm btn-ghost text-primary">
-            <SparklesIcon className="w-4 h-4" />
             {t(organizing ? 'logger.organizing' : 'logger.organize', language)}
           </button>
           <button type="submit" className="btn btn-sm btn-primary" disabled={!summary.trim()}>

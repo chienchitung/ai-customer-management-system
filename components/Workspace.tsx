@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { Moon, Languages, Download, CircleHelp } from 'lucide-react';
+import { ArrowLeft, Moon, Languages, Download, CircleHelp } from 'lucide-react';
 import { Customer, CustomerStatus, InteractionType, Meeting } from '../types';
 import CustomerDashboard from './CustomerDashboard';
 import { WelcomeScreen } from './customers/WelcomeScreen';
@@ -12,7 +12,7 @@ import { useToast } from './Toast';
 import { useConfirm } from './ConfirmDialog';
 import { AddMenu, BottomNav, SettingsMenu, SyncBadge, SettingsSection } from './AppChrome';
 import { CommandPalette, Sidebar } from './Shell';
-import { ViewListIcon, ViewGridIcon, PlusIcon, ChatbotIcon, PasteIcon, SearchIcon, DocumentIcon, CalendarIcon } from './icons';
+import { ViewListIcon, ViewGridIcon, PlusIcon, PasteIcon, SearchIcon, DocumentIcon, CalendarIcon } from './icons';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useDueReminders } from '../hooks/useDueReminders';
 import { DriveActions, DriveBanner, DriveSignIn, useDriveActions } from './DriveAccount';
@@ -89,10 +89,18 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
   // Below 1280px the expanded sidebar would squeeze the content, so it shows as an icon rail.
   const isWideScreen = useMediaQuery('(min-width: 1280px)');
   const sidebarCollapsed = prefs.sidebarCollapsed || !isWideScreen;
+  // With room for it the assistant stays open beside the customer. On smaller screens it covers
+  // the page, so it opens only when asked for and closes with the customer.
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const isPhone = useMediaQuery('(max-width: 639px)');
+  const [aiSheetOpen, setAiSheetOpen] = useState(false);
+  const aiOpen = isDesktop ? isAIAssistantOpen : aiSheetOpen;
+  const setAiOpen = (open: boolean) => (isDesktop ? updatePrefs({ isAIAssistantOpen: open }) : setAiSheetOpen(open));
   const { customers, setCustomers } = store;
   const [legacy, setLegacy] = useState<Customer[]>(() => (isCloud ? readLegacyCustomers() : []));
 
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  useEffect(() => setAiSheetOpen(false), [selectedCustomerId, mainView]);
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [customerToEdit, setCustomerToEdit] = useState<Customer | null>(null);
   const [prefill, setPrefill] = useState<Partial<Customer> | null>(null);
@@ -310,8 +318,12 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
     onSignOut: drive.account ? driveActions.signOut : onSignOut,
   };
 
+  const pageTitle = settingsSection ? (language === 'zh' ? '設定' : 'Settings') : t(`shell.titles.${mainView}`, language);
+  // Below 1024px a customer covers the list; the way back is in the page header.
+  const showBack = mainView === 'management' && !settingsSection && !!selectedCustomer && (viewMode === 'list' || isPhone);
+
   const viewToggle = (
-    <div className="hidden sm:flex items-center h-9 p-[3px] gap-0.5 rounded-lg border border-border bg-secondary/60">
+    <div className="hidden sm:flex items-center h-9 p-[3px] gap-0.5 rounded-md bg-secondary">
       {([['list', 'buttons.listView', <ViewListIcon key="l" className="w-4 h-4" />], ['kanban', 'buttons.kanbanView', <ViewGridIcon key="k" className="w-4 h-4" />]] as const).map(([mode, label, icon]) => (
         <button
           key={mode}
@@ -319,7 +331,7 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
           aria-pressed={viewMode === mode}
           title={t(label, language)}
           aria-label={t(label, language)}
-          className={`h-7 w-8 flex items-center justify-center rounded-md transition-colors ${viewMode === mode ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}
+          className={`h-7 w-8 flex items-center justify-center rounded transition-colors ${viewMode === mode ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}
         >
           {icon}
         </button>
@@ -328,7 +340,7 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
   );
 
   return (
-    <div className="h-screen bg-background font-sans flex overflow-hidden text-text-primary">
+    <div className="app-height bg-background font-sans flex overflow-hidden text-text-primary">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] btn btn-primary">
         {language === 'zh' ? '跳到主要內容' : 'Skip to main content'}
       </a>
@@ -353,20 +365,21 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
       />
 
       <div className="flex-grow min-w-0 flex flex-col bg-background overflow-hidden">
-        <header className="h-16 flex-shrink-0 border-b border-border bg-surface/95 backdrop-blur-xl px-4 md:px-6 flex items-center gap-3">
-          <div className="flex-grow min-w-0"><p className="text-xs text-text-secondary">Pulse CRM <span className="mx-1.5">/</span> {settingsSection ? (language === 'zh' ? '設定' : 'Settings') : t(`shell.titles.${mainView}`, language)}</p><h1 className="text-lg font-semibold tracking-tight truncate">{settingsSection ? (language === 'zh' ? '設定' : 'Settings') : t(`shell.titles.${mainView}`, language)}</h1></div>
+        <header className="h-14 md:h-16 flex-shrink-0 border-b border-border bg-surface pl-4 pr-2 md:px-8 flex items-center gap-1 sm:gap-2">
+          {showBack && <button onClick={() => setSelectedCustomerId(null)} className="lg:hidden btn btn-ghost btn-icon -ml-3" aria-label={t('allCustomers', language)}><ArrowLeft className="w-5 h-5" /></button>}
+          <h1 className="flex-grow min-w-0 text-lg md:text-xl font-semibold truncate">{pageTitle}</h1>
           <span className="hidden sm:inline md:hidden"><SyncBadge status={store.status} drive={drive.account ? drive.status : undefined} onRetry={store.retry} language={language} /></span>
           {/* The dashboard and settings show the full controls, with the rate details. */}
-          {(mainView === 'today' || mainView === 'management') && !settingsSection && <div className="hidden md:block"><CurrencyControls language={language} compact /></div>}
+          {(mainView === 'today' || mainView === 'management') && !settingsSection && <div className={`hidden mr-1 ${showBack ? 'lg:block' : 'md:block'}`}><CurrencyControls language={language} compact /></div>}
           {mainView === 'management' && !settingsSection && viewToggle}
           {mainView === 'management' && !settingsSection && (
             <button
-              onClick={() => updatePrefs({ isAIAssistantOpen: !isAIAssistantOpen })}
-              aria-pressed={isAIAssistantOpen}
+              onClick={() => setAiOpen(!aiOpen)}
+              aria-pressed={aiOpen}
               title={t('buttons.toggleAI', language)}
-              className={`btn ${isAIAssistantOpen ? 'btn-secondary text-primary' : 'btn-ghost'}`}
+              className={`btn hidden lg:inline-flex ${aiOpen ? 'btn-secondary text-primary' : 'btn-secondary'}`}
             >
-              <ChatbotIcon className="w-4 h-4" /><span className="hidden lg:inline">{t('aiAssistant', language)}</span>
+              {t('aiAssistant', language)}
             </button>
           )}
           <button onClick={() => setIsPaletteOpen(true)} className="btn btn-ghost btn-icon md:hidden" aria-label={t('shell.search', language)}>
@@ -378,7 +391,7 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
             { label: t('capture.button', language), icon: <PasteIcon className="w-4 h-4" />, run: () => setIsCaptureOpen(true) },
             { label: t('docAgent.button', language), icon: <DocumentIcon className="w-4 h-4" />, run: () => setDocAgentFor(null) },
           ]} />
-          <button onClick={() => openAddModal()} className="btn btn-primary hidden md:inline-flex" aria-label={t('addNewCustomer', language)} title={`${t('addNewCustomer', language)} (N)`}>
+          <button onClick={() => openAddModal()} className={`btn hidden md:inline-flex ${mainView === 'calendar' && !settingsSection ? 'btn-secondary' : 'btn-primary'}`} aria-label={t('addNewCustomer', language)} title={`${t('addNewCustomer', language)} (N)`}>
             <PlusIcon className="w-4 h-4" /><span className="hidden sm:inline">{t('shell.newCustomer', language)}</span>
           </button>
           <span className="md:hidden"><SettingsMenu {...settingsProps} /></span>
@@ -387,11 +400,11 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
         </header>
 
         <DriveBanner drive={drive} actions={driveActions} language={language} />
-        {demoCount > 0 && !demoBannerHidden && store.loaded && !settingsSection && (
-          <div className="border-b border-border bg-amber-50 dark:bg-amber-500/10 px-4 md:px-6 py-2 flex flex-wrap items-center gap-2 text-sm" role="status">
+        {demoCount > 0 && !demoBannerHidden && store.loaded && !settingsSection && mainView === 'today' && (
+          <div className="border-b border-border bg-secondary px-4 md:px-8 py-1 flex items-center gap-x-1 text-[13px]" role="status">
             <span className="flex-grow min-w-0">{tf('demo.banner', language, { n: demoCount })}</span>
-            <button onClick={clearDemo} className="btn btn-secondary btn-sm">{t('demo.clear', language)}</button>
-            <button onClick={() => dismissDemoBanner(true)} className="btn btn-ghost btn-sm">{t('demo.keep', language)}</button>
+            <button onClick={clearDemo} className="btn btn-ghost btn-sm text-text-primary underline underline-offset-4">{t('demo.clear', language)}</button>
+            <button onClick={() => dismissDemoBanner(true)} className="btn btn-ghost btn-sm -mr-2">{t('demo.keep', language)}</button>
           </div>
         )}
         {legacy.length > 0 && store.loaded && (
@@ -402,7 +415,7 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
           </div>
         )}
 
-        <main id="main-content" tabIndex={-1} className={`flex-grow min-h-0 outline-none ${mainView === 'management' && !settingsSection && customers.length > 0 ? 'pb-16 md:pb-0' : 'p-4 md:p-6 pb-20 md:pb-6'}`}>
+        <main id="main-content" tabIndex={-1} className={`flex-grow min-h-0 outline-none ${mainView === 'management' && !settingsSection && customers.length > 0 ? 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0' : 'px-4 md:px-8 pt-5 md:pt-8 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0'}`}>
           <div key={mainView} className="animate-fade-in h-full">
             <ErrorBoundary language={language}><Suspense fallback={<ViewSkeleton />}>
             {settingsSection ? <SettingsPage section={settingsSection} onSection={setSettingsSection} language={language} theme={theme} userEmail={userEmail} drive={drive} driveActions={driveActions} onLanguage={language => updatePrefs({ language })} onTheme={theme => updatePrefs({ theme })} dueReminders={prefs.dueReminders} onDueReminders={on => updatePrefs({ dueReminders: on })} dataItems={dataItems} onBack={() => setSettingsSection(null)} /> : !store.loaded ? (
@@ -438,8 +451,9 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
                 onOpenAddCustomerModal={openAddModal}
                 onEditCustomer={openEditModal}
                 language={language}
-                isAIAssistantOpen={isAIAssistantOpen}
-                onCloseAIAssistant={() => updatePrefs({ isAIAssistantOpen: false })}
+                isAIAssistantOpen={aiOpen}
+                onOpenAIAssistant={() => setAiOpen(true)}
+                onCloseAIAssistant={() => setAiOpen(false)}
                 onMoveCustomer={handleMoveCustomer}
                 onSetNextAction={handleSetNextAction}
                 onSnooze={handleSnooze}
@@ -456,7 +470,10 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
         </main>
       </div>
 
-      <BottomNav view={settingsSection ? undefined : mainView} onChange={v => { setSettingsSection(null); updatePrefs({ mainView: v }); }} todayCount={todayCount} language={language} />
+      <BottomNav view={settingsSection ? undefined : mainView} onChange={v => {
+        // Tapping the current tab goes back to the list, as phone apps do.
+        if (v === 'management' && mainView === 'management') setSelectedCustomerId(null);
+        setSettingsSection(null); updatePrefs({ mainView: v }); }} todayCount={todayCount} language={language} />
 
       {isImportCsvOpen && <ErrorBoundary language={language}><Suspense fallback={null}>
       <ImportCsvModal

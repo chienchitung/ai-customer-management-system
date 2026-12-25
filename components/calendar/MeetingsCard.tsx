@@ -26,7 +26,7 @@ export const MeetingsCard: React.FC<{
     </li>
   );
   return (
-    <div className="card p-4">
+    <section className="part">
       <div className="flex items-center justify-between gap-2 mb-1">
         <h3 className="card-title">{t('meetings.next', language)}</h3>
         <button onClick={() => onOpenMeeting({ customerId: customer.id })} className="btn btn-secondary btn-sm">{t('meetings.schedule', language)}</button>
@@ -36,6 +36,6 @@ export const MeetingsCard: React.FC<{
         {toLog.map(({ meeting: m }) => row(m, <button onClick={() => onLogMeeting(customer.id, m)} className="btn btn-primary btn-sm">{t('meetings.log', language)}</button>))}
         {next.map(({ meeting: m }) => row(m))}
       </ul>
-    </div>
+    </section>
   );
 };

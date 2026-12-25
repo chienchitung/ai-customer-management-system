@@ -2,13 +2,13 @@ import { MeetingDraft } from '../calendar/MeetingModal';
 import { MeetingsCard } from '../calendar/MeetingsCard';
 import { ChevronDown } from 'lucide-react';
 import React, { useState, useMemo, useEffect } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CalendarPlus, Mail, MessageSquareText, NotebookPen } from 'lucide-react';
 import { Customer, CustomerStatus, Interaction, InteractionType, NextAction, Meeting } from '../../types';
 import { t, translateStatus, translateInteractionType } from '../../localization';
 import { useGmail } from '../../hooks/useGmail';
 import { DealAmount } from '../Currency';
 import { GmailPanel } from '../Gmail';
-import { Avatar, STATUS_DOT, Tabs } from '../ui';
+import { StageMeter, Tabs } from '../ui';
 import { PencilIcon, TrashIcon, DocumentIcon } from '../icons';
 import { InteractionLogger } from './InteractionLogger';
 import { InteractionTable } from './InteractionTable';
@@ -23,6 +23,7 @@ export const CustomerDetails: React.FC<{
   onUpdateCustomer: (customerId: string, updatedData: Partial<Omit<Customer, 'id'>>) => void;
   onEditCustomer: () => void;
   onReadDocument: () => void;
+  onOpenAssistant: () => void;
   onOpenMeeting: (draft: MeetingDraft) => void;
   onLogMeeting: (customerId: string, meeting: Meeting) => void;
   onSetNextAction: (customerId: string, action: NextAction | undefined) => void;
@@ -32,7 +33,7 @@ export const CustomerDetails: React.FC<{
   onUpdateInteraction: (customerId: string, interactionId: string, patch: Partial<Omit<Interaction, 'id'>>) => void;
   onDeleteInteraction: (customerId: string, interactionId: string) => void;
   language: 'en' | 'zh';
-}> = ({ customer, onAddInteraction, onUpdateCustomer, onEditCustomer, onReadDocument, onOpenMeeting, onLogMeeting, onSetNextAction, onSnooze, onCompleteAction, onDelete, onUpdateInteraction, onDeleteInteraction, language }) => {
+}> = ({ customer, onAddInteraction, onUpdateCustomer, onEditCustomer, onReadDocument, onOpenAssistant, onOpenMeeting, onLogMeeting, onSetNextAction, onSnooze, onCompleteAction, onDelete, onUpdateInteraction, onDeleteInteraction, language }) => {
     const [typeFilter, setTypeFilter] = useState<string>('all');
     const [startDateFilter, setStartDateFilter] = useState<string>('');
     const [endDateFilter, setEndDateFilter] = useState<string>('');
@@ -66,6 +67,9 @@ export const CustomerDetails: React.FC<{
     const [tab, setTab] = useState<'overview' | 'activity' | 'gmail'>('overview');
     useEffect(() => setTab('overview'), [customer.id]);
 
+    const quickClass = 'h-14 rounded-md bg-secondary text-text-primary flex flex-col items-center justify-center gap-1 text-xs font-medium';
+    const quick = (icon: React.ReactNode, label: string, run: () => void) => <button onClick={run} className={quickClass}>{icon}{label}</button>;
+
     const tabs = [
         { key: 'overview' as const, label: t('shell.overview', language) },
         { key: 'activity' as const, label: t('shell.activity', language), count: customer.interactions.length },
@@ -74,25 +78,26 @@ export const CustomerDetails: React.FC<{
 
     return (
     <>
-        <div className="flex flex-wrap items-start gap-4">
-            <Avatar name={customer.name} size="lg" />
-            <div className="flex-grow min-w-0">
-                <h2 className="text-xl font-semibold tracking-tight">{customer.name}</h2>
-                <p className="text-sm text-text-secondary mt-0.5 truncate">
-                    {customer.company}
-                    {customer.email && <> &middot; <a href={`mailto:${customer.email}`} className="hover:text-primary hover:underline">{customer.email}</a></>}
-                </p>
-                {customer.dealValue ? <p className="text-sm font-medium mt-0.5"><DealAmount customer={customer} also="all" /></p> : null}
+        <div>
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-x-6 gap-y-2">
+                <div className="min-w-0">
+                    <h2 className="text-2xl md:text-[28px] md:leading-9 font-semibold break-words">{customer.name}</h2>
+                    <p className="text-[15px] text-text-secondary mt-0.5 break-words">
+                        {customer.company}
+                        {customer.email && <span className="hidden sm:inline"> &middot; <a href={`mailto:${customer.email}`} className="hover:text-primary underline underline-offset-4 decoration-border">{customer.email}</a></span>}
+                    </p>
+                </div>
+                {customer.dealValue ? <p className="text-xl font-semibold tabular-nums sm:text-right flex-shrink-0"><DealAmount customer={customer} also="all" /></p> : null}
             </div>
-            <div className="flex items-center gap-1">
-                <label className="relative">
+            <div className="flex items-center gap-1 mt-4">
+                <label className="relative mr-auto">
                     <span className="sr-only">{t('filters.status', language)}</span>
-                    <span className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full pointer-events-none ${STATUS_DOT[customer.status]}`} aria-hidden="true" />
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex"><StageMeter status={customer.status} /></span>
                     <select
                         aria-label={t('filters.status', language)}
                         value={customer.status}
                         onChange={(e) => onUpdateCustomer(customer.id, { status: e.target.value as CustomerStatus })}
-                        className="btn btn-secondary pl-6 pr-8 appearance-none cursor-pointer"
+                        className="btn btn-secondary pl-11 pr-8 appearance-none cursor-pointer"
                     >
                         {Object.values(CustomerStatus).map(status => (
                             <option key={status} value={status}>{translateStatus(status, language)}</option>
@@ -110,13 +115,20 @@ export const CustomerDetails: React.FC<{
                     <TrashIcon className="w-4 h-4" />
                 </button>
             </div>
+            {/* On a phone: the things done right after a call, within reach of a thumb. */}
+            <div className="lg:hidden grid grid-flow-col auto-cols-fr gap-2 mt-3">
+                {quick(<NotebookPen className="w-5 h-5" />, t('detail.log', language), () => { setTab('overview'); requestAnimationFrame(() => { const el = document.getElementById('interaction-log-input'); el?.focus(); el?.scrollIntoView({ block: 'center' }); }); })}
+                {quick(<CalendarPlus className="w-5 h-5" />, t('detail.meeting', language), () => onOpenMeeting({ customerId: customer.id }))}
+                {customer.email && <a href={`mailto:${customer.email}`} className={quickClass}><Mail className="w-5 h-5" aria-hidden="true" />{t('detail.email', language)}</a>}
+                {quick(<MessageSquareText className="w-5 h-5" />, t('aiAssistant', language), onOpenAssistant)}
+            </div>
         </div>
 
         <Tabs tabs={tabs} active={tab} onChange={setTab} label={customer.name} />
 
         {tab === 'overview' && (
-            <div className="space-y-4">
-                <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
+            <div className="pane-columns">
+                <div className="space-y-6 min-w-0">
                     <NextActionCard
                         customer={customer}
                         language={language}
@@ -124,20 +136,22 @@ export const CustomerDetails: React.FC<{
                         onSnooze={days => onSnooze(customer.id, days)}
                         onSet={action => onSetNextAction(customer.id, action)}
                     />
-                    <MeetingsCard customer={customer} language={language} onOpenMeeting={onOpenMeeting} onLogMeeting={onLogMeeting} />
+                    <InteractionLogger customer={customer} onAddInteraction={onAddInteraction} onUpdateCustomer={onUpdateCustomer} onSetNextAction={onSetNextAction} language={language} />
+                    <section className="part">
+                        <div className="flex items-center justify-between mb-1">
+                            <h3 className="card-title">{t('shell.recent', language)}</h3>
+                            {customer.interactions.length > 3 && (
+                                <button onClick={() => setTab('activity')} className="btn btn-ghost btn-sm">{t('shell.viewAll', language)} <ArrowRight className="w-4 h-4" /></button>
+                            )}
+                        </div>
+                        <InteractionTable interactions={customer.interactions.slice(0, 3)} language={language} onUpdate={(id, patch) => onUpdateInteraction(customer.id, id, patch)} onDelete={id => onDeleteInteraction(customer.id, id)} />
+                    </section>
                 </div>
-                <KeyContactsCard contacts={customer.keyContacts} language={language} />
-                <ProductsCard customer={customer} language={language} onEdit={onEditCustomer} />
-                <InteractionLogger customer={customer} onAddInteraction={onAddInteraction} onUpdateCustomer={onUpdateCustomer} onSetNextAction={onSetNextAction} language={language} />
-                <CustomerProfileCard customer={customer} language={language} />
-                <div className="card">
-                    <div className="flex items-center justify-between px-4 pt-3">
-                        <h3 className="card-title">{t('shell.recent', language)}</h3>
-                        {customer.interactions.length > 3 && (
-                            <button onClick={() => setTab('activity')} className="btn btn-ghost btn-sm">{t('shell.viewAll', language)} <ArrowRight className="w-4 h-4" /></button>
-                        )}
-                    </div>
-                    <InteractionTable interactions={customer.interactions.slice(0, 3)} language={language} onUpdate={(id, patch) => onUpdateInteraction(customer.id, id, patch)} onDelete={id => onDeleteInteraction(customer.id, id)} />
+                <div className="space-y-6 min-w-0">
+                    <MeetingsCard customer={customer} language={language} onOpenMeeting={onOpenMeeting} onLogMeeting={onLogMeeting} />
+                    <ProductsCard customer={customer} language={language} onEdit={onEditCustomer} />
+                    <KeyContactsCard contacts={customer.keyContacts} language={language} />
+                    <CustomerProfileCard customer={customer} language={language} />
                 </div>
             </div>
         )}
@@ -145,21 +159,21 @@ export const CustomerDetails: React.FC<{
         {tab === 'activity' && (
             <div className="space-y-3">
                 <InteractionLogger customer={customer} onAddInteraction={onAddInteraction} onUpdateCustomer={onUpdateCustomer} onSetNextAction={onSetNextAction} language={language} />
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2">
                     <select
                         value={typeFilter}
                         onChange={e => setTypeFilter(e.target.value)}
                         aria-label={t('filters.type', language)}
-                        className="input w-auto"
+                        className="input col-span-2 sm:w-auto"
                     >
                         <option value="all">{t('filters.all', language)}</option>
                         {Object.values(InteractionType).map(it => <option key={it} value={it}>{translateInteractionType(it, language)}</option>)}
                     </select>
-                    <input type="date" value={startDateFilter} onChange={e => setStartDateFilter(e.target.value)} className="input w-auto" aria-label={t('filters.from', language)} />
-                    <span className="text-text-secondary text-sm">–</span>
-                    <input type="date" value={endDateFilter} onChange={e => setEndDateFilter(e.target.value)} min={startDateFilter} className="input w-auto" aria-label={t('filters.to', language)} />
+                    <input type="date" value={startDateFilter} onChange={e => setStartDateFilter(e.target.value)} className="input sm:w-auto min-w-0" aria-label={t('filters.from', language)} />
+                    <span className="hidden sm:inline text-text-secondary text-sm">–</span>
+                    <input type="date" value={endDateFilter} onChange={e => setEndDateFilter(e.target.value)} min={startDateFilter} className="input sm:w-auto min-w-0" aria-label={t('filters.to', language)} />
                 </div>
-                <div className="card">
+                <div>
                     <InteractionTable interactions={filteredInteractions} language={language} onUpdate={(id, patch) => onUpdateInteraction(customer.id, id, patch)} onDelete={id => onDeleteInteraction(customer.id, id)} />
                 </div>
             </div>

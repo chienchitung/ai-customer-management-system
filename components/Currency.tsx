@@ -44,10 +44,10 @@ export function CurrencyControls({ language, compact = false }: { language: 'zh'
     fx.error && (zh ? '更新失敗，使用上次快取；無快取時不換算' : 'Update failed; using cache when available'),
     fx.loading && (zh ? '更新中' : 'Updating'),
   ].filter(Boolean).join(' · ');
-  const pick = 'input w-auto py-1 pl-2 pr-1';
+  const pick = 'input w-auto min-w-0 flex-1 sm:flex-none h-9 py-1 pl-2 pr-1';
   return (
     <div className="flex gap-x-3 gap-y-1 items-center flex-wrap">
-      <div role="group" aria-label={zh ? '顯示幣別' : 'Display currencies'} className="flex items-center gap-1">
+      <div role="group" aria-label={zh ? '顯示幣別' : 'Display currencies'} className="flex items-center gap-1 w-full sm:w-auto">
         <select aria-label={zh ? '主要幣別' : 'Main currency'} title={currencyName(fx.currency, language)} className={pick} value={fx.currency} onChange={e => fx.setCurrency(e.target.value)}>
           {CURRENCIES.map(c => <option key={c} value={c}>{`${c} ${currencyName(c, language)}`}</option>)}
         </select>

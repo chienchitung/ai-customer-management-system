@@ -7,7 +7,6 @@ import { AIError, extractCustomerFromText } from '../services/geminiService';
 import { ApiError } from '../lib/api';
 import { generateId } from '../lib/ids';
 import { addDays, todayISO } from '../lib/dates';
-import { SparklesIcon } from './icons';
 import { useGmail } from '../hooks/useGmail';
 import { GmailMessage, getGmailText, listRecentInbox } from '../lib/gmail';
 import { formatDate } from '../lib/format';
@@ -228,7 +227,6 @@ export const SmartCaptureModal: React.FC<{
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={secondaryBtn}>{t('modal.cancel', language)}</button>
           <button type="button" onClick={extract} disabled={!text.trim() || loading} className={primaryBtn}>
-            <SparklesIcon className="w-4 h-4" />
             {t(loading ? 'capture.extracting' : 'capture.extract', language)}
           </button>
         </div>

@@ -1,21 +1,14 @@
 import React from 'react';
 import { Customer, KeyContact } from '../../types';
 import { t } from '../../localization';
-import { DealAmount } from '../Currency';
-import { Avatar } from '../ui';
-import { IdentificationIcon } from '../icons';
 
 export const KeyContactsCard: React.FC<{ contacts?: KeyContact[], language: 'en' | 'zh' }> = ({ contacts, language }) => (
-    <div className="card p-4">
-        <div className="flex items-center gap-2 mb-2">
-             <IdentificationIcon className="w-4 h-4 text-text-secondary" />
-             <h3 className="card-title">{t('keyContacts', language)}</h3>
-        </div>
+    <section className="part">
+        <h3 className="card-title mb-2">{t('keyContacts', language)}</h3>
         {contacts && contacts.length > 0 ? (
             <ul className="space-y-2">
                 {contacts.map(contact => (
-                    <li key={contact.id} className="text-sm flex items-center gap-2">
-                        <Avatar name={contact.name} size="sm" />
+                    <li key={contact.id} className="text-sm flex items-baseline gap-2">
                         <span className="font-medium text-text-primary">{contact.name}</span>
                         <span className="text-text-secondary text-xs">{contact.title}</span>
                     </li>
@@ -24,21 +17,18 @@ export const KeyContactsCard: React.FC<{ contacts?: KeyContact[], language: 'en'
         ) : (
             <p className="text-text-secondary text-sm">{t('noContacts', language)}</p>
         )}
-    </div>
+    </section>
 );
 
 export const CustomerProfileCard: React.FC<{customer: Customer, language: 'en' | 'zh'}> = ({ customer, language }) => (
-    <div className="card p-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-            <div>
-                <h4 className="text-xs font-medium text-text-secondary mb-1">{t('dealValue', language)}</h4>
-                <p className="text-base font-semibold tabular-nums"><DealAmount customer={customer} also="all" /></p>
-            </div>
+    <section className="part">
+        <h3 className="card-title mb-3">{t('detail.background', language)}</h3>
+        <div className="space-y-4">
              <div>
                 <h4 className="text-xs font-medium text-text-secondary mb-1">{t('knownCompetitors', language)}</h4>
                 <p className="text-sm text-text-primary">{customer.competitors?.join(', ') || t('notAvailable', language)}</p>
             </div>
-            <div className="md:col-span-2">
+            <div>
                 <h4 className="text-xs font-medium text-text-secondary mb-1">{t('customerPainPoints', language)}</h4>
                 {customer.customerPainPoints && customer.customerPainPoints.length > 0 ? (
                     <ul className="list-disc list-inside space-y-1">
@@ -51,5 +41,5 @@ export const CustomerProfileCard: React.FC<{customer: Customer, language: 'en' |
                 )}
             </div>
         </div>
-    </div>
+    </section>
 );

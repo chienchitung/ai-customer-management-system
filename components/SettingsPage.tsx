@@ -57,14 +57,14 @@ export default function SettingsPage({ section, onSection, language, theme, user
   const zh = language === 'zh';
   const gmail = useGmail();
   const sections: [SettingsSection, string][] = [['account', zh ? '帳號資訊' : 'Account'], ['preferences', zh ? '外觀與語言' : 'Appearance & language'], ['integrations', zh ? '整合服務' : 'Integrations'], ['data', zh ? '資料管理' : 'Data management']];
-  return <div className="h-full overflow-y-auto pb-8 max-w-5xl mx-auto">
-    <button onClick={onBack} className="btn btn-ghost mb-4"><ArrowLeft className="w-4 h-4" />{zh ? '返回工作區' : 'Back to workspace'}</button>
+  return <div className="h-full overflow-y-auto pb-10 max-w-4xl mx-auto">
+    <button onClick={onBack} className="btn btn-ghost -ml-3.5 mb-2"><ArrowLeft className="w-4 h-4" />{zh ? '返回工作區' : 'Back to workspace'}</button>
     <p className="text-sm text-text-secondary mb-6">{zh ? '管理你的使用偏好、整合與客戶資料。' : 'Manage your preferences, integrations, and customer data.'}</p>
     <div className="flex flex-col md:flex-row gap-6">
-      <nav aria-label={zh ? '設定分類' : 'Settings sections'} className="flex md:flex-col overflow-x-auto gap-1 md:w-44 flex-shrink-0">
+      <nav aria-label={zh ? '設定分類' : 'Settings sections'} className="flex md:flex-col overflow-x-auto gap-1 -mx-1 px-1 md:w-40 flex-shrink-0">
         {sections.map(([key, label]) => <button key={key} onClick={() => onSection(key)} aria-current={key === section ? 'page' : undefined} className={'btn justify-start ' + (key === section ? 'bg-secondary text-primary' : 'btn-ghost')}>{label}</button>)}
       </nav>
-      <section className="card p-5 md:p-7 flex-grow min-w-0 space-y-5" aria-label={sections.find(([key]) => key === section)?.[1]}>
+      <section className="border-t border-text-primary pt-5 flex-grow min-w-0 space-y-5" aria-label={sections.find(([key]) => key === section)?.[1]}>
         <h3 className="text-lg font-semibold">{sections.find(([key]) => key === section)?.[1]}</h3>
         {section === 'account' && <>
           {userEmail ? <><div className="flex items-center gap-3"><Avatar name={userEmail} /><div><p className="font-medium">{userEmail.split('@')[0]}</p><p className="text-sm text-text-secondary">{userEmail}</p></div></div>

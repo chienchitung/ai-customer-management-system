@@ -7,7 +7,7 @@ import { t, translateStatus } from '../localization';
 import { todayISO } from '../lib/dates';
 import { formatDate } from '../lib/format';
 import { PencilIcon, PlusIcon } from './icons';
-import { Avatar, STATUS_DOT } from './ui';
+import { StageMeter } from './ui';
 
 interface KanbanBoardProps {
     customers: Customer[];
@@ -18,10 +18,6 @@ interface KanbanBoardProps {
     selectedCustomerId: string | null;
     onSelectCustomer: (id: string | null) => void;
 }
-
-const columnStyles = Object.fromEntries(
-  Object.values(CustomerStatus).map(s => [s, { bg: 'bg-secondary/50', dot: STATUS_DOT[s] }]),
-) as Record<CustomerStatus, { bg: string; dot: string }>;
 
 const KanbanBoard: React.FC<KanbanBoardProps> = ({ 
     customers, 
@@ -79,7 +75,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
   return (
         <div 
-            className="flex gap-3 overflow-x-auto p-4 md:p-6 h-full"
+            className="flex gap-5 overflow-x-auto px-4 md:px-8 py-6 h-full"
             onDragOver={(e) => e.preventDefault()}
         >
             {columns.map(status => {
@@ -87,21 +83,21 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                 return (
                     <div
                         key={status}
-                        className={`flex-1 min-w-[184px] max-w-[22rem] rounded-lg flex flex-col border border-border ${columnStyles[status].bg}`}
+                        className="flex-1 min-w-[184px] max-w-[22rem] flex flex-col border-t border-text-primary"
                         onDragOver={(e) => { e.preventDefault(); }}
                         onDrop={handleDrop}
                     >
-                        <div className="p-3 sticky top-0 z-10 flex justify-between items-start gap-2">
+                        <div className="py-3 flex justify-between items-start gap-2">
                             {/* Title and count on one line, column total below, so narrow columns never wrap mid-word. */}
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                    <span className={`w-2 h-2 rounded-full flex-shrink-0 ${columnStyles[status].dot}`}></span>
+                                    <StageMeter status={status} />
                                     <h3 className="font-medium text-text-primary text-sm whitespace-nowrap truncate">
                                         {translateStatus(status, language)}
                                     </h3>
                                     <span className="text-sm font-medium text-text-secondary tabular-nums">{customersInColumn.length}</span>
                                 </div>
-                                <p className="mt-0.5 pl-4 text-xs text-text-secondary tabular-nums truncate">{columnTotal(customersInColumn)}</p>
+                                <p className="mt-0.5 text-xs text-text-secondary tabular-nums truncate">{columnTotal(customersInColumn)}</p>
                             </div>
                             <div className="flex items-center">
                                 <button onClick={() => onOpenAddCustomerModal(status)} aria-label={`${t('addNewCustomer', language)}: ${translateStatus(status, language)}`} title={t('addNewCustomer', language)} className="w-8 h-8 flex items-center justify-center text-text-secondary hover:bg-black/5 dark:hover:bg-white/10 rounded-md transition-colors">
@@ -111,7 +107,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                         </div>
 
                         <div 
-                            className="flex-grow space-y-2 overflow-y-auto px-2"
+                            className="flex-grow space-y-2 overflow-y-auto"
                             onDragOver={(e) => {
                                 e.stopPropagation();
                                 handleDragOver(e, status, customersInColumn.length);
@@ -131,10 +127,9 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                                         e.stopPropagation();
                                         handleDragOver(e, status, index);
                                     }}
-                                    className={`bg-surface p-2.5 rounded-md border cursor-pointer active:cursor-grabbing transition-all duration-150 shadow-sm hover:shadow ${draggedItem?.id === customer.id ? 'opacity-40 rotate-2 shadow-lg' : ''} ${selectedCustomerId === customer.id ? 'border-primary ring-1 ring-primary/40' : 'border-border'}`}
+                                    className={`bg-surface p-3 rounded-md border cursor-pointer active:cursor-grabbing transition-all duration-150 hover:border-text-secondary ${draggedItem?.id === customer.id ? 'opacity-40 rotate-2 shadow-lg' : ''} ${selectedCustomerId === customer.id ? 'border-primary ring-1 ring-primary/40' : 'border-border'}`}
                                 >
                                     <div className="flex items-start gap-2 relative group/card">
-                                        <Avatar name={customer.name} size="sm" />
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
@@ -148,7 +143,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                                         <div className="flex-grow min-w-0">
                                             <h4 className="font-medium text-sm text-text-primary truncate">{customer.name}</h4>
                                             <p className="text-xs text-text-secondary truncate">{customer.company}</p>
-                                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-xs">
+                                            <div className="flex flex-col gap-1 mt-2 text-xs">
                                                 {customer.dealValue ? <span className="font-medium tabular-nums"><DealAmount customer={customer} /></span> : null}
                                                 {customer.nextAction?.dueDate && (
                                                     <span className={'whitespace-nowrap ' + (customer.nextAction.dueDate < today ? 'text-rose-600 dark:text-rose-400 font-medium' : customer.nextAction.dueDate === today ? 'text-amber-700 dark:text-amber-400 font-medium' : 'text-text-secondary')}>
@@ -178,12 +173,6 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                             {dropIndicator?.status === status && dropIndicator?.index === customersInColumn.length && (
                                  <div className="w-full h-1 bg-primary rounded-full" />
                             )}
-                        </div>
-                        <div className="px-2 pt-1 pb-2">
-                             <button onClick={() => onOpenAddCustomerModal(status)} className="btn btn-ghost btn-sm w-full justify-start">
-                                <PlusIcon className="w-4 h-4" />
-                                {t('addNewCustomer', language)}
-                            </button>
                         </div>
                     </div>
                 );
