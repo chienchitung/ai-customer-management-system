@@ -11,7 +11,7 @@
 
 ## 雲端部署先決條件
 
-部署此版本前，需在 Supabase 執行 supabase/currency-schema.sql 新增 deal_currency 欄位。SQL 已在 PGlite PostgreSQL 測試驗證，保留原有 ownership/RLS。未對正式資料庫執行。
+部署此版本前，需在 Supabase 執行 supabase/migrations/20260927000000_deal_currency.sql 新增 deal_currency 欄位。SQL 已在 PGlite PostgreSQL 測試驗證，保留原有 ownership/RLS。未對正式資料庫執行。
 
 ## 驗證
 

@@ -28,7 +28,7 @@ import { buildWorkList, withStatus } from './lib/insights';
 import { createDemoCustomers, isDemoCustomer } from './data/demo';
 
 const DEMO_BANNER_KEY = 'aicms.demoBannerHidden';
-import { Prefs, loadPrefs, savePrefs, exportJSON, exportCSV, downloadFile, parseCustomers } from './lib/storage';
+import { Prefs, loadPrefs, savePrefs, exportJSON, exportCSV, downloadFile, parseCustomers, takeUnreadableData } from './lib/storage';
 
 import { CurrencyProvider } from './components/Currency';
 import { Moon, Languages, Download, CircleHelp } from 'lucide-react';
@@ -135,6 +135,11 @@ const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId, userE
     if (store.localSaveFailed) toast(t('data.saveFailed', language), { tone: 'error' });
   }, [store.localSaveFailed]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    const raw = takeUnreadableData();
+    if (raw) toast(t('data.recovered', language), { tone: 'error', actionLabel: t('data.downloadCopy', language), onAction: () => downloadFile(`customers-original-${todayISO()}.json`, raw, 'application/json') });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const openToday = useCallback(() => { setSettingsSection(null); updatePrefs({ mainView: 'today' }); }, [updatePrefs]);
   useDueReminders(customers, prefs.dueReminders, language, openToday, store.loaded);
 
@@ -187,11 +192,12 @@ const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId, userE
     if (data.status) {
       const { status, ...rest } = data;
       updateCustomer(customerId, c => ({ ...withStatus(c, status, todayISO()), ...rest }));
-      if (isClosed(status)) setClosePrompt({ id: customerId, status });
+      // Saving other fields of an already closed deal must not ask for the reason again.
+      if (isClosed(status) && customers.find(c => c.id === customerId)?.status !== status) setClosePrompt({ id: customerId, status });
     } else {
       updateCustomer(customerId, c => ({ ...c, ...data }));
     }
-  }, [updateCustomer]);
+  }, [updateCustomer, customers]);
 
   const handleSetNextAction = useCallback((customerId: string, nextAction: NextAction | undefined) => {
     updateCustomer(customerId, c => ({ ...c, nextAction }));

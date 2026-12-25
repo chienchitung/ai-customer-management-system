@@ -1,4 +1,26 @@
 export const CURRENCIES = ['USD', 'TWD', 'EUR', 'JPY', 'GBP'] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
+const CURRENCY_ALIASES: Record<string, Currency> = { 'NT$': 'TWD', NTD: 'TWD', NT: 'TWD', '新台幣': 'TWD', '台幣': 'TWD', 'US$': 'USD', '美元': 'USD', '美金': 'USD', '€': 'EUR', '歐元': 'EUR', '日圓': 'JPY', '日幣': 'JPY', '£': 'GBP', '英鎊': 'GBP' };
+
+/** Maps a currency code or common name to one the app supports, or null. Ambiguous symbols ($, ¥) are null. */
+export const normalizeCurrency = (raw: unknown): Currency | null => {
+  const code = String(raw ?? '').trim().toUpperCase();
+  return CURRENCIES.find(c => c === code) ?? CURRENCY_ALIASES[code] ?? null;
+};
+
+/**
+ * Checks an amount read by AI. A stated but unsupported currency must never be stored or
+ * relabelled as another one, so the amount is returned as text for the notes instead.
+ */
+export const readAmount = (amount: number | undefined, currency: string | undefined, fallback = 'USD'): { value?: number; currency?: string; unsupported?: string } => {
+  if (!amount || !Number.isFinite(amount) || amount <= 0) return {};
+  const stated = currency?.trim();
+  if (!stated) return { value: amount, currency: fallback };
+  const known = normalizeCurrency(stated);
+  return known ? { value: amount, currency: known } : { unsupported: `${stated.toUpperCase()} ${amount.toLocaleString('en-US')}` };
+};
+
 export interface Rate { date: string; base: string; quote: string; rate: number }
 export function convertMoney(amount: number, from: string, to: string, rates: Rate[]): number | null {
   if (from === to) return amount;

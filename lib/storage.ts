@@ -1,4 +1,6 @@
-import { CURRENCIES } from './currency';
+import { CURRENCIES, normalizeCurrency } from './currency';
+import { todayISO } from './dates';
+import { generateId } from './ids';
 import { Customer, CustomerStatus, InteractionType } from '../types';
 
 // Local persistence. Every read/write is guarded because storage can be
@@ -49,15 +51,29 @@ export const savePrefs = (prefs: Prefs) => {
   }
 };
 
-export const loadCustomers = (fallback: Customer[]): Customer[] => {
+const BACKUP_KEY = 'aicms.customers.unreadable.v1';
+let unreadable: string | null = null;
+
+/** The original data when some of it could not be loaded this time; null otherwise. Clears once read. */
+export const takeUnreadableData = () => { const raw = unreadable; unreadable = null; return raw; };
+
+// The app saves over the stored list right after loading, so keep the original first.
+const keepOriginal = (raw: string) => {
+  unreadable = raw;
   try {
-    const raw = localStorage.getItem(CUSTOMERS_KEY);
-    if (!raw) return fallback;
-    const parsed = parseCustomers(raw);
-    return parsed ?? fallback;
-  } catch {
-    return fallback;
-  }
+    const kept = localStorage.getItem(BACKUP_KEY);
+    if (kept !== raw) localStorage.setItem(kept ? `${BACKUP_KEY}.${Date.now()}` : BACKUP_KEY, raw);
+  } catch { /* storage full or unavailable; the copy is still offered for download */ }
+};
+
+/** Loads saved customers. One bad record never discards the others. */
+export const loadCustomers = (fallback: Customer[]): Customer[] => {
+  let raw: string | null = null;
+  try { raw = localStorage.getItem(CUSTOMERS_KEY); } catch { /* storage unavailable */ }
+  if (!raw) return fallback;
+  const read = readCustomers(raw);
+  if (!read || read.rejected) keepOriginal(raw);
+  return read ? read.customers : fallback;
 };
 
 /** Returns false when the write failed, so the UI can warn the user. */
@@ -77,29 +93,51 @@ const isCustomer = (c: any): c is Customer =>
   typeof c.id === 'string' && typeof c.name === 'string' && typeof c.company === 'string' &&
   Object.values(CustomerStatus).includes(c.status) && Array.isArray(c.interactions);
 
-/** Parses and validates a JSON customer list; returns null when invalid. */
-export const parseCustomers = (json: string): Customer[] | null => {
+/** An unsupported currency (saved by an older version) moves to the notes instead of making the record invalid. */
+const repairCurrency = (c: any) => {
+  if (!c || typeof c !== 'object' || c.dealCurrency === undefined || CURRENCIES.includes(c.dealCurrency)) return c;
+  const known = normalizeCurrency(c.dealCurrency);
+  if (known) return { ...c, dealCurrency: known };
+  const { dealValue, dealCurrency, ...rest } = c;
+  if (dealValue === undefined || dealValue === null || !Array.isArray(c.interactions)) return rest;
+  const date = c.lastContact || todayISO();
+  return { ...rest, interactions: [{ id: generateId(), type: InteractionType.NOTE, date, summary: `${dealCurrency} ${dealValue}` }, ...c.interactions] };
+};
+
+const readCustomers = (json: string): { customers: Customer[]; rejected: number } | null => {
   try {
     const data = JSON.parse(json);
     const list = Array.isArray(data) ? data : data?.customers;
-    if (!Array.isArray(list) || !list.every(isCustomer)) return null;
-    return list.map((c: Customer) => ({
-      ...c,
-      email: c.email ?? '',
-      lastContact: c.lastContact ?? '',
-      interactions: c.interactions.filter(i => Object.values(InteractionType).includes(i.type)),
-    }));
+    if (!Array.isArray(list)) return null;
+    const valid = list.map(repairCurrency).filter(isCustomer);
+    return {
+      rejected: list.length - valid.length,
+      customers: valid.map((c: Customer) => ({
+        ...c,
+        email: c.email ?? '',
+        lastContact: c.lastContact ?? '',
+        interactions: c.interactions.filter(i => Object.values(InteractionType).includes(i?.type)),
+      })),
+    };
   } catch {
     return null;
   }
+};
+
+/** Parses a JSON customer list for import; null when any record is invalid, so nothing is imported by halves. */
+export const parseCustomers = (json: string): Customer[] | null => {
+  const read = readCustomers(json);
+  return read && !read.rejected ? read.customers : null;
 };
 
 export const exportJSON = (customers: Customer[]) =>
   JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), customers }, null, 2);
 
 const csvCell = (v: unknown) => {
-  const s = v === undefined || v === null ? '' : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  let s = v === undefined || v === null ? '' : String(v);
+  // Excel runs text starting with these as a formula; a leading ' makes it plain text (import strips it).
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 export const exportCSV = (customers: Customer[]) => {

@@ -5,6 +5,7 @@ import { Customer, CustomerStatus } from '../types';
 import { ApiError } from '../lib/api';
 import { ACCEPTED_DOCUMENTS, MAX_UPLOAD_BYTES, ParsedDocument, documentContentType, parseDocument } from '../lib/documents';
 import { ChangeKey, DocumentAnalysis, hasCounterparty, applyDocument, documentLogText, matchCustomer, prefillFromDocument, proposeChanges } from '../lib/documentAgent';
+import { readAmount } from '../lib/currency';
 import { analyzeDocument } from '../services/geminiService';
 import { aiErrorMessage } from './Dialogs';
 import { todayISO } from '../lib/dates';
@@ -99,7 +100,9 @@ export const DocumentAgentModal: React.FC<{
   };
 
   const typeLabel = analysis ? t(`docAgent.type.${analysis.documentType}`, language) : '';
-  const logText = analysis ? documentLogText(analysis, fileName, typeLabel, t('docAgent.watch', language)) : '';
+  const unsupported = analysis ? readAmount(analysis.amount, analysis.currency).unsupported : undefined;
+  const amountNote = unsupported ? tf('docAgent.unsupportedAmount', language, { amount: unsupported }) : '';
+  const logText = analysis ? [documentLogText(analysis, fileName, typeLabel, t('docAgent.watch', language)), amountNote].filter(Boolean).join('\n') : '';
 
   const apply = () => {
     if (!analysis) return;
@@ -157,6 +160,7 @@ export const DocumentAgentModal: React.FC<{
                 {fileName}{parsed.pages ? ` · ${tf('docAgent.pages', language, { n: parsed.pages })}` : ''}
               </p>
               <p className="text-sm mt-2">{analysis.summary}</p>
+              {amountNote && <p role="status" className="text-sm mt-2 text-amber-700 dark:text-amber-300">{amountNote}</p>}
               {parsed.truncated && <p className="text-xs text-text-secondary mt-1">{t('docAgent.truncated', language)}</p>}
             </div>
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Modal from './Modal';
-import { t } from '../localization';
+import { t, tf } from '../localization';
+import { readAmount } from '../lib/currency';
 import { Customer, CustomerStatus, InteractionType, NextAction } from '../types';
 import { AIError, extractCustomerFromText } from '../services/geminiService';
 import { ApiError } from '../lib/api';
@@ -183,14 +184,15 @@ export const SmartCaptureModal: React.FC<{
     setError(null);
     try {
       const r = await extractCustomerFromText(text, language);
+      const amount = readAmount(r.dealValue, r.dealCurrency);
       onExtracted({
         name: r.name, company: r.company, email: r.email,
-        dealValue: r.dealValue || undefined,
+        dealValue: amount.value, dealCurrency: amount.currency,
         keyContacts: (r.keyContacts ?? []).filter(c => c.name).map(c => ({ ...c, id: generateId() })),
         customerPainPoints: r.customerPainPoints ?? [],
         competitors: r.competitors ?? [],
         nextAction: r.nextActionDescription ? { description: r.nextActionDescription, dueDate: r.nextActionDueDate || addDays(todayISO(), 2) } : undefined,
-      }, r.interactionSummary);
+      }, [r.interactionSummary, amount.unsupported && tf('docAgent.unsupportedAmount', language, { amount: amount.unsupported })].filter(Boolean).join('\n') || undefined);
     } catch (e) {
       setError(aiErrorMessage(e, language));
     } finally {

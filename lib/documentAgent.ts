@@ -1,6 +1,7 @@
 import { Customer, CustomerStatus, InteractionType } from '../types';
 import { withStatus } from './insights';
 import { generateId } from './ids';
+import { readAmount } from './currency';
 
 // The document agent: ComPDF turns a file into text, the model reads it, and these pure
 // functions decide what that means for the CRM. Nothing here changes data on its own;
@@ -96,12 +97,12 @@ const newItems = (existing: string[] | undefined, incoming: string[] | undefined
  */
 export const proposeChanges = (customer: Customer, a: DocumentAnalysis, today: string): ProposedChange[] => {
   const changes: ProposedChange[] = [];
-  if (a.amount && a.amount > 0 && a.amount !== customer.dealValue) {
-    const currency = (a.currency || customer.dealCurrency || 'USD').toUpperCase();
+  const amount = readAmount(a.amount, a.currency, customer.dealCurrency || 'USD');
+  if (amount.value && (amount.value !== customer.dealValue || amount.currency !== (customer.dealCurrency || 'USD'))) {
     changes.push({
       key: 'dealValue',
       from: customer.dealValue ? `${customer.dealCurrency || 'USD'} ${customer.dealValue.toLocaleString('en-US')}` : '',
-      to: `${currency} ${a.amount.toLocaleString('en-US')}`,
+      to: `${amount.currency} ${amount.value.toLocaleString('en-US')}`,
     });
   }
   const target = STAGE_ORDER.find(s => s === a.suggestedStatus);
@@ -137,9 +138,10 @@ export const applyDocument = (
 ): Customer => {
   const pick = new Set(selected);
   let c: Customer = { ...customer };
-  if (pick.has('dealValue') && a.amount && a.amount > 0) {
-    c.dealValue = a.amount;
-    c.dealCurrency = (a.currency || customer.dealCurrency || 'USD').toUpperCase();
+  const amount = readAmount(a.amount, a.currency, customer.dealCurrency || 'USD');
+  if (pick.has('dealValue') && amount.value) {
+    c.dealValue = amount.value;
+    c.dealCurrency = amount.currency;
   }
   if (pick.has('status')) {
     const target = STAGE_ORDER.find(s => s === a.suggestedStatus);
@@ -163,8 +165,8 @@ export const prefillFromDocument = (a: DocumentAnalysis, today: string): Partial
   name: a.counterpartyName || a.counterpartyCompany,
   company: a.counterpartyCompany || a.counterpartyName,
   email: a.counterpartyEmail,
-  dealValue: a.amount && a.amount > 0 ? a.amount : undefined,
-  dealCurrency: a.amount && a.amount > 0 ? (a.currency || 'USD').toUpperCase() : undefined,
+  dealValue: readAmount(a.amount, a.currency).value,
+  dealCurrency: readAmount(a.amount, a.currency).currency,
   customerPainPoints: a.newPainPoints ?? [],
   competitors: a.newCompetitors ?? [],
   nextAction: a.nextActionDescription?.trim()
