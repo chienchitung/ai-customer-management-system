@@ -88,6 +88,7 @@ export const buildCustomerContext = (customer: Customer): string => {
     customer.keyContacts?.length ? `Key Contacts: ${customer.keyContacts.map(c => `${c.name} (${c.title})`).join(', ')}` : null,
     customer.customerPainPoints?.length ? `Pain Points: ${customer.customerPainPoints.join('; ')}` : null,
     customer.competitors?.length ? `Known Competitors: ${customer.competitors.join(', ')}` : null,
+    customer.meetings?.some(m => !m.logged) ? `Meetings: ${customer.meetings.filter(m => !m.logged).map(m => `${m.date} ${m.start}-${m.end} ${m.title}${m.location ? ` at ${m.location}` : ''}${m.notes ? ` (agenda: ${m.notes})` : ''}`).join('; ')}` : null,
     customer.nextAction ? `Next Action: ${customer.nextAction.description} (Due: ${customer.nextAction.dueDate || 'unset'})` : null,
     customer.closedReason ? `Closed Reason: ${customer.closedReason}` : null,
   ].filter(Boolean).map(l => `- ${l}`);

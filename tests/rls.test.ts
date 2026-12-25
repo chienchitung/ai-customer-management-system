@@ -33,7 +33,7 @@ beforeAll(async () => {
     insert into auth.users values ('${ALICE}'), ('${BOB}');
   `);
   await db.exec('create role service_role nologin bypassrls; grant usage on schema public to service_role;');
-  for (const f of ['20260926000000_init.sql', '20260926010000_google_and_usage.sql', '20260927000000_deal_currency.sql', '20261225000000_products_and_currencies.sql']) {
+  for (const f of ['20260926000000_init.sql', '20260926010000_google_and_usage.sql', '20260927000000_deal_currency.sql', '20261225000000_products_and_currencies.sql', '20261225010000_meetings.sql']) {
     await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations', f), 'utf8'));
   }
   await db.exec('grant all on all tables in schema public to service_role; grant execute on all functions in schema public to service_role;');

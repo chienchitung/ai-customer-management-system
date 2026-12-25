@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { Moon, Languages, Download, CircleHelp } from 'lucide-react';
-import { Customer, CustomerStatus, InteractionType } from '../types';
+import { Customer, CustomerStatus, InteractionType, Meeting } from '../types';
 import CustomerDashboard from './CustomerDashboard';
 import { WelcomeScreen } from './customers/WelcomeScreen';
 import AddCustomerModal from './AddCustomerModal';
@@ -12,7 +12,7 @@ import { useToast } from './Toast';
 import { useConfirm } from './ConfirmDialog';
 import { AddMenu, BottomNav, SettingsMenu, SyncBadge, SettingsSection } from './AppChrome';
 import { CommandPalette, Sidebar } from './Shell';
-import { ViewListIcon, ViewGridIcon, PlusIcon, ChatbotIcon, PasteIcon, SearchIcon, DocumentIcon } from './icons';
+import { ViewListIcon, ViewGridIcon, PlusIcon, ChatbotIcon, PasteIcon, SearchIcon, DocumentIcon, CalendarIcon } from './icons';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useDueReminders } from '../hooks/useDueReminders';
 import { useCustomerStore } from '../hooks/useCustomerStore';
@@ -24,11 +24,13 @@ import { buildWorkList } from '../lib/insights';
 import { createDemoCustomers, isDemoCustomer } from '../data/demo';
 import { Prefs, exportJSON, exportCSV, downloadFile, parseCustomers, takeUnreadableData } from '../lib/storage';
 import { CurrencyControls } from './Currency';
+import { MeetingDraft, MeetingModal, MeetingOutcomeModal } from './calendar/MeetingModal';
 import { ErrorBoundary } from './ErrorBoundary';
 import { useCustomerActions } from '../hooks/useCustomerActions';
 
 // Loaded on first use, to keep the first page small.
 const AnalyticsDashboard = lazy(() => import('./AnalyticsDashboard'));
+const CalendarPage = lazy(() => import('./calendar/CalendarPage'));
 const SettingsPage = lazy(() => import('./SettingsPage'));
 const ImportCsvModal = lazy(() => import('./ImportCsvModal'));
 
@@ -85,6 +87,9 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
   const [isCaptureOpen, setIsCaptureOpen] = useState(false);
   // undefined = closed; null = open without a customer; string = opened from that customer's page.
   const [docAgentFor, setDocAgentFor] = useState<string | null | undefined>(undefined);
+  const [meetingDraft, setMeetingDraft] = useState<MeetingDraft | null>(null);
+  const [outcomeFor, setOutcomeFor] = useState<{ customerId: string; meeting: Meeting } | null>(null);
+  const openOutcome = useCallback((customerId: string, meeting: Meeting) => { setMeetingDraft(null); setOutcomeFor({ customerId, meeting }); }, []);
   const [closePrompt, setClosePrompt] = useState<{ id: string; status: CustomerStatus } | null>(null);
   const [completeId, setCompleteId] = useState<string | null>(null);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
@@ -125,6 +130,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
   const {
     updateCustomer, handleAddInteraction, handleUpdateInteraction, handleDeleteInteraction, handleUpdateCustomer,
     handleSetNextAction, handleSnooze, completeAction, handleDeleteCustomers, handleBulkUpdate, handleMoveCustomer, changeWithUndo,
+    handleSaveMeeting, handleDeleteMeeting, handleLogMeeting,
   } = useCustomerActions(customers, setCustomers, language, setClosePrompt);
 
   // ---------- Customer modal ----------
@@ -242,7 +248,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
     { label: t('data.resetDemo', language), onClick: resetDemo, danger: true },
   ];
 
-  const anyModalOpen = isCustomerModalOpen || isCaptureOpen || docAgentFor !== undefined || !!closePrompt || !!completeId || isShortcutsOpen || isPaletteOpen || isImportCsvOpen;
+  const anyModalOpen = isCustomerModalOpen || isCaptureOpen || docAgentFor !== undefined || !!meetingDraft || !!outcomeFor || !!closePrompt || !!completeId || isShortcutsOpen || isPaletteOpen || isImportCsvOpen;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -259,7 +265,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
         case 'l': case 'L': if (selectedCustomerId) { e.preventDefault(); setSettingsSection(null); updatePrefs({ mainView: 'management', viewMode: 'list' }); focus('interaction-log-input'); } break;
         case '1': setSettingsSection(null); updatePrefs({ mainView: 'today' }); break;
         case '2': setSettingsSection(null); updatePrefs({ mainView: 'management' }); break;
-        case '3': setSettingsSection(null); updatePrefs({ mainView: 'dashboard' }); break;
+        case '3': setSettingsSection(null); updatePrefs({ mainView: 'calendar' }); break;
+        case '4': setSettingsSection(null); updatePrefs({ mainView: 'dashboard' }); break;
         case '?': setIsShortcutsOpen(true); break;
       }
     };
@@ -267,6 +274,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
     return () => window.removeEventListener('keydown', onKey);
   }, [anyModalOpen, selectedCustomerId, openAddModal, updatePrefs]);
 
+  const outcomeCustomer = outcomeFor ? customers.find(c => c.id === outcomeFor.customerId) : undefined;
   const closeTarget = closePrompt ? customers.find(c => c.id === closePrompt.id) ?? null : null;
   const toggleTheme = () => updatePrefs({ theme: theme === 'light' ? 'dark' : 'light' });
   const toggleLanguage = () => updatePrefs({ language: language === 'en' ? 'zh' : 'en' });
@@ -275,6 +283,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
     { id: 'a-new', label: t('shell.newCustomer', language), hint: 'N', icon: <PlusIcon className="w-4 h-4" />, run: openAddModal },
     { id: 'a-capture', label: t('capture.button', language), icon: <PasteIcon className="w-4 h-4" />, run: () => setIsCaptureOpen(true) },
     { id: 'a-document', label: t('docAgent.button', language), icon: <DocumentIcon className="w-4 h-4" />, run: () => setDocAgentFor(null) },
+    { id: 'a-meeting', label: t('meetings.schedule', language), icon: <CalendarIcon className="w-4 h-4" />, run: () => setMeetingDraft({}) },
     { id: 'a-theme', label: t('shell.toggleTheme', language), icon: <Moon className="w-4 h-4" />, run: toggleTheme },
     { id: 'a-lang', label: t('shell.toggleLanguage', language), icon: <Languages className="w-4 h-4" />, run: toggleLanguage },
     ...dataItems.filter(d => !d.danger).map((d, i) => ({ id: `a-data-${i}`, label: d.label, icon: <Download className="w-4 h-4" />, run: d.onClick })),
@@ -335,7 +344,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
           <div className="flex-grow min-w-0"><p className="text-xs text-text-secondary">Pulse CRM <span className="mx-1.5">/</span> {settingsSection ? (language === 'zh' ? '設定' : 'Settings') : t(`shell.titles.${mainView}`, language)}</p><h1 className="text-lg font-semibold tracking-tight truncate">{settingsSection ? (language === 'zh' ? '設定' : 'Settings') : t(`shell.titles.${mainView}`, language)}</h1></div>
           <span className="hidden sm:inline md:hidden"><SyncBadge status={store.status} onRetry={store.retry} language={language} /></span>
           {/* The dashboard and settings show the full controls, with the rate details. */}
-          {mainView !== 'dashboard' && !settingsSection && <div className="hidden md:block"><CurrencyControls language={language} compact /></div>}
+          {(mainView === 'today' || mainView === 'management') && !settingsSection && <div className="hidden md:block"><CurrencyControls language={language} compact /></div>}
           {mainView === 'management' && !settingsSection && viewToggle}
           {mainView === 'management' && !settingsSection && (
             <button
@@ -352,6 +361,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
           </button>
           <AddMenu language={language} actions={[
             { label: t('shell.newCustomer', language), icon: <PlusIcon className="w-4 h-4" />, run: openAddModal },
+            { label: t('meetings.schedule', language), icon: <CalendarIcon className="w-4 h-4" />, run: () => setMeetingDraft({}) },
             { label: t('capture.button', language), icon: <PasteIcon className="w-4 h-4" />, run: () => setIsCaptureOpen(true) },
             { label: t('docAgent.button', language), icon: <DocumentIcon className="w-4 h-4" />, run: () => setDocAgentFor(null) },
           ]} />
@@ -394,6 +404,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
                 onComplete={id => setCompleteId(id)}
                 onSnooze={handleSnooze}
                 onSetNextAction={handleSetNextAction}
+                onOpenMeeting={setMeetingDraft}
+                onLogMeeting={openOutcome}
               />
             )}
             {mainView === 'management' && (
@@ -406,6 +418,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
                 onUpdateInteraction={handleUpdateInteraction}
                 onDeleteInteraction={handleDeleteInteraction}
                 onReadDocument={id => setDocAgentFor(id)}
+                onOpenMeeting={setMeetingDraft}
+                onLogMeeting={openOutcome}
                 onUpdateCustomer={handleUpdateCustomer}
                 onOpenAddCustomerModal={openAddModal}
                 onEditCustomer={openEditModal}
@@ -420,6 +434,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
                 onBulkUpdate={handleBulkUpdate}
               />
             )}
+            {mainView === 'calendar' && <CalendarPage customers={customers} language={language} onOpenCustomer={openCustomer} onOpenMeeting={setMeetingDraft} />}
             {mainView === 'dashboard' && <AnalyticsDashboard customers={customers} language={language} />}
             </>)}
             </Suspense></ErrorBoundary>
@@ -464,6 +479,22 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
         language={language}
       />
       <SmartCaptureModal isOpen={isCaptureOpen} onClose={() => setIsCaptureOpen(false)} onExtracted={handleExtracted} language={language} />
+      {meetingDraft && (
+        <MeetingModal
+          draft={meetingDraft} customers={customers} language={language}
+          onClose={() => setMeetingDraft(null)}
+          onSave={(id, meeting) => { handleSaveMeeting(id, meeting); setMeetingDraft(null); }}
+          onDelete={id => { handleDeleteMeeting(id); setMeetingDraft(null); }}
+          onLog={openOutcome}
+        />
+      )}
+      {outcomeCustomer && outcomeFor && (
+        <MeetingOutcomeModal
+          customer={outcomeCustomer} meeting={outcomeFor.meeting} language={language}
+          onClose={() => setOutcomeFor(null)}
+          onSave={(summary, next) => { handleLogMeeting(outcomeFor.customerId, outcomeFor.meeting, summary, next); setOutcomeFor(null); }}
+        />
+      )}
       <AccessCodeDialog language={language} />
       <DocumentAgentModal
         isOpen={docAgentFor !== undefined}

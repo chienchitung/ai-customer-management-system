@@ -3,7 +3,7 @@ import { expect, openView, test } from './helpers';
 
 // Every main view with the demo data: accessibility rules, and nothing wider than the screen.
 for (const [device, viewport] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]] as const) {
-  for (const view of ['today', 'customers', 'dashboard'] as const) {
+  for (const view of ['today', 'customers', 'calendar', 'dashboard'] as const) {
     test(`${view} on ${device} is accessible and fits the screen`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -1,6 +1,7 @@
+import { MeetingDraft } from '../calendar/MeetingModal';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { convertMoney } from '../../lib/currency';
-import { Customer, CustomerStatus, Interaction, NextAction } from '../../types';
+import { Customer, CustomerStatus, Interaction, NextAction, Meeting } from '../../types';
 import { t, tf, translateStatus } from '../../localization';
 import { isDemoCustomer } from '../../data/demo';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -35,6 +36,8 @@ export interface CustomerDashboardProps {
   onUpdateInteraction: (customerId: string, interactionId: string, patch: Partial<Omit<Interaction, 'id'>>) => void;
   onDeleteInteraction: (customerId: string, interactionId: string) => void;
   onReadDocument: (customerId: string) => void;
+  onOpenMeeting: (draft: MeetingDraft) => void;
+  onLogMeeting: (customerId: string, meeting: Meeting) => void;
 }
 
 const SORT_KEY = 'aicms.sort.v1';
@@ -60,6 +63,8 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
   onUpdateInteraction,
   onDeleteInteraction,
   onReadDocument,
+  onOpenMeeting,
+  onLogMeeting,
 }) => {
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const toggleSelected = (id: string) => setSelectedIds(prev => {
@@ -360,6 +365,8 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                             onUpdateCustomer={onUpdateCustomer}
                             onEditCustomer={() => onEditCustomer(selectedCustomer)}
                             onReadDocument={() => onReadDocument(selectedCustomer.id)}
+                            onOpenMeeting={onOpenMeeting}
+                            onLogMeeting={onLogMeeting}
                             onSetNextAction={onSetNextAction}
                             onSnooze={onSnooze}
                             onCompleteAction={onCompleteAction}

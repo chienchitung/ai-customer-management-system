@@ -46,7 +46,7 @@ export const test = base.extend<{ guard: void }>({
 });
 export { expect };
 
-const VIEW_KEYS = { today: '1', customers: '2', dashboard: '3' } as const;
+const VIEW_KEYS = { today: '1', customers: '2', calendar: '3', dashboard: '4' } as const;
 
 /** Opens the app on a view by its shortcut. Waits for the app first: a key pressed before it has mounted is lost. */
 export const openView = async (page: Page, view: keyof typeof VIEW_KEYS = 'today') => {
@@ -55,6 +55,6 @@ export const openView = async (page: Page, view: keyof typeof VIEW_KEYS = 'today
   await page.waitForFunction(() => document.querySelector('[aria-busy=true]') === null);
   await expect(async () => {
     await page.keyboard.press(VIEW_KEYS[view]);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText({ today: '今日工作台', customers: '客戶', dashboard: '儀表板' }[view], { timeout: 500 });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText({ today: '今日工作台', customers: '客戶', calendar: '行事曆', dashboard: '儀表板' }[view], { timeout: 500 });
   }).toPass({ timeout: 10_000 });
 };

@@ -1,3 +1,4 @@
+import { meetingDate, upcomingMeetings } from '../lib/meetings';
 import { expiringProducts } from '../lib/products';
 import { useEffect } from 'react';
 import { Customer } from '../types';
@@ -5,6 +6,8 @@ import { buildWorkList } from '../lib/insights';
 import { todayISO } from '../lib/dates';
 
 const LAST_NOTIFIED_KEY = 'aicms.reminder.lastNotified';
+const MEETINGS_NOTIFIED_KEY = 'aicms.reminder.meetings';
+const MEETING_LEAD_MINUTES = 15;
 
 export const notificationsSupported = () => typeof window !== 'undefined' && 'Notification' in window;
 
@@ -41,4 +44,28 @@ export const useDueReminders = (customers: Customer[], enabled: boolean, languag
     const timer = setInterval(check, 3600_000);
     return () => clearInterval(timer);
   }, [customers, enabled, language, onOpenToday, loaded]);
+
+  // A reminder shortly before each meeting, once per meeting time, while the page is open.
+  useEffect(() => {
+    if (!loaded || !enabled || !notificationsSupported()) return;
+    const check = () => {
+      if (Notification.permission !== 'granted') return;
+      const now = Date.now();
+      for (const { customer, meeting } of upcomingMeetings(customers)) {
+        const minutes = Math.round((meetingDate(meeting).getTime() - now) / 60_000);
+        if (minutes < 0 || minutes > MEETING_LEAD_MINUTES) continue;
+        const mark = `${meeting.id} ${meeting.date} ${meeting.start}`;
+        try {
+          const told: string[] = JSON.parse(localStorage.getItem(MEETINGS_NOTIFIED_KEY) ?? '[]');
+          if (told.includes(mark)) continue;
+          localStorage.setItem(MEETINGS_NOTIFIED_KEY, JSON.stringify([...told, mark].slice(-50)));
+        } catch { return; }
+        const n = new Notification(`${meeting.start} ${meeting.title}`, { body: [customer.name, meeting.location].filter(Boolean).join(' · '), tag: meeting.id });
+        n.onclick = () => { window.focus(); onOpenToday(); n.close(); };
+      }
+    };
+    check();
+    const timer = setInterval(check, 30_000);
+    return () => clearInterval(timer);
+  }, [customers, enabled, onOpenToday, loaded]);
 };

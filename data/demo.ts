@@ -27,6 +27,7 @@ export const createDemoCustomers = (language: 'en' | 'zh' = 'zh'): Customer[] =>
       customerPainPoints: [L('Security compliance concerns', '擔心資安合規'), L('High cost of current provider', '現有供應商費用過高')],
       keyContacts: [{ id: 'kc-2', name: 'Sarah Jenkins', title: L('Head of Security', '資安主管') }, { id: 'kc-3', name: 'Tom Riley', title: L('IT Director', 'IT 總監') }],
       competitors: ['Legacy Systems Inc.', 'SecureNet'],
+      meetings: [{ id: 'demo-m2', title: L('Contract review', '合約討論'), date: d(4), start: '10:00', end: '11:00' }],
       nextAction: { description: L('Send revised implementation timeline and security compliance docs.', '寄送修訂後的導入時程與資安合規文件'), dueDate: d(0) },
       interactions: [
         { id: 'int2_1', type: InteractionType.MEETING, date: d(-4), summary: L('Demo of the premium tier. They raised some concerns about the implementation timeline but were impressed with the features.', '展示進階方案。客戶對導入時程有些疑慮，但對功能印象深刻。') },
@@ -62,6 +63,7 @@ export const createDemoCustomers = (language: 'en' | 'zh' = 'zh'): Customer[] =>
       id: 'demo-6', name: 'Isabelle Rossi', company: 'Fintech United', email: 'isabelle.r@finu.com',
       status: CustomerStatus.PROSPECT, lastContact: d(-9), dealValue: 85000, createdAt: d(-25),
       statusHistory: [{ status: CustomerStatus.LEAD, date: d(-25) }, { status: CustomerStatus.PROSPECT, date: d(-9) }],
+      meetings: [{ id: 'demo-m1', title: L('Shortlist presentation', '決選簡報'), date: d(2), start: '14:00', end: '15:00', location: 'https://meet.example.com/demo', notes: L('Pricing, rollout plan', '報價、導入計畫') }],
       nextAction: { description: L('Share customer case study from a similar fintech client.', '分享同產業金融科技客戶的成功案例'), dueDate: d(3) },
       interactions: [
         { id: 'int6_1', type: InteractionType.CALL, date: d(-9), summary: L('Good conversation, they are evaluating options and we are on the shortlist.', '溝通順利，對方正在評估方案，我們已進入決選名單。') },

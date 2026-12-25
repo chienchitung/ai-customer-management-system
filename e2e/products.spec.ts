@@ -50,6 +50,6 @@ test('shows every amount in two chosen currencies, and filters by deal currency'
   await expect(list.getByRole('button', { name: /Name a/ })).toHaveCount(0);
   await expect(list.getByRole('button', { name: /Name b/ })).toBeVisible();
   await page.reload();
-  await page.keyboard.press('3');
+  await page.keyboard.press('4');
   await expect(page.getByLabel('第二幣別')).toHaveValue('TWD');
 });
