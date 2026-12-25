@@ -27,7 +27,7 @@ export default defineConfig({
     launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
   },
   webServer: [
-    server(LOCAL_URL, { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' }),
+    server(LOCAL_URL, { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', VITE_GOOGLE_CLIENT_ID: 'test.apps.googleusercontent.com' }),
     server(CLOUD_URL, { VITE_SUPABASE_URL: 'https://fake.supabase.co', VITE_SUPABASE_ANON_KEY: 'anon' }),
   ],
 });

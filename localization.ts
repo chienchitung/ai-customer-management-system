@@ -174,6 +174,21 @@ export const translations = {
             dayAgenda: 'Selected day', emptyDay: 'Nothing on this day.', emptyMonth: 'Nothing this month.', more: '+{n} more', count: '{n} items',
             kinds: { meeting: 'Meeting', action: 'Follow-up', expiry: 'Product expiry' },
         },
+        drive: {
+            title: 'Keep your customers on Google Drive', signIn: 'Sign in with Google', notSynced: 'Not synced', reconnect: 'Reconnect Google', upload: 'Save to Drive', syncNow: 'Sync now', open: 'Open on Drive', discard: 'Sign out and discard',
+            intro: 'Sign in to save your customers as a JSON file on your own Google Drive and use them on any device. The app can only reach files it created. This site\'s developer does not store your account or customers.',
+            unavailable: 'Google sign-in is not set up on this site yet. Customers are saved only in this browser; export a backup before changing devices.',
+            saved: 'Saved to Google Drive', syncing: 'Saving to Google Drive...', expired: 'Your Google sign-in has run out. Changes are kept in this browser until you reconnect.',
+            details: 'The customers are in the "Pulse CRM" folder on your Drive, with a backup for each day you made changes (the latest 14). To restore one, download it and use Settings > Data management > import. AI features and document reading still send what they need to Gemini or ComPDF.',
+            confirmUpload: 'This browser has {n} customers. Save them to the Google Drive of {email}?', confirmSignOut: 'Your customers stay on Google Drive and are removed from this browser. Sign out?',
+            confirmDiscard: 'The latest changes could not be saved to Google Drive. Signing out now discards them for good.', signedOut: 'Signed out. Your customers are on Google Drive.',
+            problems: {
+                script: 'Could not load Google sign-in. Check your connection or ad blocker.', popupBlocked: 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.', denied: 'Google Drive access was not granted. Tick the Drive permission when signing in.',
+                wrongAccount: 'That is a different Google account. Sign out first to switch accounts.', cancelled: 'Sign-in was cancelled.', auth: 'Google did not accept the sign-in. Please try again.',
+                full: 'Your Google Drive is full. Changes are kept in this browser until there is space.', api: 'The Google Drive API is not enabled for this site\'s Google Cloud project.', network: 'Could not reach Google Drive. Changes are kept in this browser and saved later.',
+                unreadable: 'The customer file on Google Drive cannot be read, so it was left untouched. Restore an earlier version on Drive, then retry.', other: 'Saving to Google Drive failed. Changes are kept in this browser.',
+            },
+        },
         docAgent: {
             button: 'Read a document', title: 'Read a document',
             help: 'Upload a quote request, quote, purchase order, contract or invoice (PDF up to 3 MB, or a photo). ComPDF reads it, then AI matches it to a customer and proposes updates for you to confirm.',
@@ -439,6 +454,21 @@ export const translations = {
             today: '今天的會議', toLog: '會議待記錄', month: '月', week: '週', view: '檢視', show: '顯示項目', previous: '上一頁', following: '下一頁',
             dayAgenda: '選取的日期', emptyDay: '這天沒有安排。', emptyMonth: '這個月沒有安排。', more: '還有 {n} 項', count: '{n} 項',
             kinds: { meeting: '會議', action: '待辦', expiry: '產品到期' },
+        },
+        drive: {
+            title: '將客戶資料存到 Google Drive', signIn: '使用 Google 登入', notSynced: '尚未同步', reconnect: '重新連線 Google', upload: '存到 Drive', syncNow: '立即同步', open: '在 Drive 開啟', discard: '放棄變更並登出',
+            intro: '登入後，客戶資料會以 JSON 檔存在你自己的 Google Drive，換裝置登入就能使用。本網站只能存取自己建立的檔案，開發者不會保存你的帳號或客戶資料。',
+            unavailable: '此網站尚未設定 Google 登入。客戶資料只儲存在目前瀏覽器，更換裝置前請先匯出備份。',
+            saved: '已存到 Google Drive', syncing: '正在存到 Google Drive...', expired: 'Google 登入已過期，變更會先存在這個瀏覽器，重新連線後再同步。',
+            details: '資料在 Drive 的「Pulse CRM」資料夾，有變更的日子會自動備份一份（保留最近 14 份）。要還原時，下載備份檔，再到「設定 > 資料管理」匯入。使用 AI 或讀取文件時，相關內容仍會傳給 Gemini 或 ComPDF 處理。',
+            confirmUpload: '這個瀏覽器有 {n} 位客戶，要存到 {email} 的 Google Drive 嗎？', confirmSignOut: '客戶資料會保留在 Google Drive，並從這個瀏覽器移除。確定要登出嗎？',
+            confirmDiscard: '最近的變更無法存到 Google Drive。現在登出，這些變更會永久遺失。', signedOut: '已登出，客戶資料保留在 Google Drive。',
+            problems: {
+                script: '無法載入 Google 登入，請檢查網路或廣告攔截工具。', popupBlocked: '瀏覽器擋住了登入視窗，請允許此網站的彈出視窗後再試。', denied: '沒有取得 Google Drive 權限，登入時請勾選 Drive 的授權。',
+                wrongAccount: '這是另一個 Google 帳號。要切換帳號，請先登出。', cancelled: '已取消登入。', auth: 'Google 沒有接受這次登入，請再試一次。',
+                full: '你的 Google Drive 空間已滿，變更會先存在這個瀏覽器。', api: '此網站的 Google Cloud 專案尚未啟用 Google Drive API。', network: '連不上 Google Drive，變更會先存在這個瀏覽器，稍後再同步。',
+                unreadable: 'Google Drive 上的客戶檔案無法讀取，因此沒有更動它。請在 Drive 還原先前的版本後重試。', other: '存到 Google Drive 失敗，變更會先存在這個瀏覽器。',
+            },
         },
         docAgent: {
             button: '讀取文件', title: '讀取文件',

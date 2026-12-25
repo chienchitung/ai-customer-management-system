@@ -1,3 +1,6 @@
+import { t } from '../localization';
+import { DriveActions, DriveSettings } from './DriveAccount';
+import type { DriveSync } from '../hooks/useDriveSync';
 import { ArrowLeft } from 'lucide-react';
 import { CurrencyControls } from './Currency';
 import React from 'react';
@@ -41,6 +44,8 @@ interface Props {
   language: 'en' | 'zh';
   theme: 'light' | 'dark';
   userEmail: string | null;
+  drive: DriveSync;
+  driveActions: DriveActions;
   onLanguage: (language: 'en' | 'zh') => void;
   onTheme: (theme: 'light' | 'dark') => void;
   dataItems: MenuItem[];
@@ -48,7 +53,7 @@ interface Props {
   dueReminders: boolean;
   onDueReminders: (on: boolean) => void;
 }
-export default function SettingsPage({ section, onSection, language, theme, userEmail, onLanguage, onTheme, dataItems, onBack, dueReminders, onDueReminders }: Props) {
+export default function SettingsPage({ section, onSection, language, theme, userEmail, drive, driveActions, onLanguage, onTheme, dataItems, onBack, dueReminders, onDueReminders }: Props) {
   const zh = language === 'zh';
   const gmail = useGmail();
   const sections: [SettingsSection, string][] = [['account', zh ? '帳號資訊' : 'Account'], ['preferences', zh ? '外觀與語言' : 'Appearance & language'], ['integrations', zh ? '整合服務' : 'Integrations'], ['data', zh ? '資料管理' : 'Data management']];
@@ -62,8 +67,9 @@ export default function SettingsPage({ section, onSection, language, theme, user
       <section className="card p-5 md:p-7 flex-grow min-w-0 space-y-5" aria-label={sections.find(([key]) => key === section)?.[1]}>
         <h3 className="text-lg font-semibold">{sections.find(([key]) => key === section)?.[1]}</h3>
         {section === 'account' && <>
-          {userEmail ? <div className="flex items-center gap-3"><Avatar name={userEmail} /><div><p className="font-medium">{userEmail.split('@')[0]}</p><p className="text-sm text-text-secondary">{userEmail}</p></div></div> : <div className="rounded-lg bg-secondary p-4"><p className="font-medium">{zh ? '本機模式 · 尚未登入' : 'Local mode · Not signed in'}</p><p className="text-sm text-text-secondary mt-2">{zh ? '客戶資料只儲存在目前瀏覽器。匯出備份可避免更換裝置時遺失資料。' : 'Customer data is saved only in this browser. Export a backup before changing devices.'}</p></div>}
-          <p className="text-sm text-text-secondary">{userEmail ? (zh ? '目前使用已驗證的登入 Email 辨識帳號。' : 'Your verified sign-in email identifies your account.') : (zh ? '雲端登入尚未在此環境啟用；啟用後登入頁會自動顯示。' : 'Cloud sign-in is not enabled in this environment.')}</p>
+          {userEmail ? <><div className="flex items-center gap-3"><Avatar name={userEmail} /><div><p className="font-medium">{userEmail.split('@')[0]}</p><p className="text-sm text-text-secondary">{userEmail}</p></div></div>
+            <p className="text-sm text-text-secondary">{zh ? '目前使用已驗證的登入 Email 辨識帳號。' : 'Your verified sign-in email identifies your account.'}</p></>
+            : <DriveSettings drive={drive} actions={driveActions} language={language} />}
         </>}
         {section === 'preferences' && <><CurrencyControls language={language} />
           <div><label htmlFor="settings-language" className="block text-sm font-medium mb-2">{zh ? '介面語言' : 'Language'}</label><select id="settings-language" value={language} onChange={e => onLanguage(e.target.value as 'en' | 'zh')} className="input max-w-xs"><option value="zh">繁體中文</option><option value="en">English</option></select></div>
@@ -73,7 +79,7 @@ export default function SettingsPage({ section, onSection, language, theme, user
         </>}
         {section === 'integrations' && <div className="rounded-lg border border-border p-4"><h4 className="font-medium">Gmail</h4><p className="text-sm text-text-secondary my-3">{gmail.status.connected ? gmail.status.email : zh ? '連結信箱，在客戶頁查看往來郵件。' : 'Connect your inbox to view customer emails.'}</p>{gmail.status.available ? <button className="btn btn-secondary" onClick={gmail.status.connected ? gmail.disconnect : gmail.connect}>{gmail.status.connected ? (zh ? '解除連結' : 'Disconnect') : (zh ? '連結 Gmail' : 'Connect Gmail')}</button> : <p className="text-sm text-text-secondary">{zh ? '此環境尚未啟用 Gmail 整合。' : 'Gmail integration is not enabled in this environment.'}</p>}</div>}
         {section === 'data' && <>
-          <p className="text-sm text-text-secondary">{userEmail ? (zh ? '客戶資料使用雲端儲存。' : 'Customer data uses cloud storage.') : (zh ? '客戶資料儲存在此瀏覽器，建議定期匯出 JSON 備份。' : 'Data is stored in this browser. Export JSON backups regularly.')}</p>
+          <p className="text-sm text-text-secondary">{userEmail ? (zh ? '客戶資料使用雲端儲存。' : 'Customer data uses cloud storage.') : drive.account ? t('drive.details', language) : (zh ? '客戶資料儲存在此瀏覽器，建議定期匯出 JSON 備份。' : 'Data is stored in this browser. Export JSON backups regularly.')}</p>
           <div className="flex flex-wrap gap-2">{dataItems.filter(item => !item.danger).map(item => <button key={item.label} onClick={item.onClick} className="btn btn-secondary">{item.label}</button>)}</div>
           <div className="border border-rose-300 dark:border-rose-900 rounded-lg p-4 mt-6"><h4 className="font-semibold text-rose-600">{zh ? '危險操作' : 'Danger zone'}</h4><p className="text-sm text-text-secondary my-2">{zh ? '重設會取代目前的客戶資料，請先匯出備份。執行前會再次確認。' : 'Reset replaces current customer data. Export a backup first. Confirmation is required.'}</p>{dataItems.filter(item => item.danger).map(item => <button key={item.label} onClick={item.onClick} className="btn btn-danger">{item.label}</button>)}</div>
         </>}
