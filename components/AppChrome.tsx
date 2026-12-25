@@ -1,9 +1,10 @@
-import { Monitor, MoreHorizontal } from 'lucide-react';
+import { Cloud, CloudOff, Monitor, MoreHorizontal } from 'lucide-react';
 import { NavIcon } from './Shell';
 import React from 'react';
 import { DropdownMenu as Menu } from 'radix-ui';
 import { t } from '../localization';
 import { SyncStatus } from '../hooks/useCustomerStore';
+import type { DriveStatus } from '../hooks/useDriveSync';
 import { CheckIcon, PlusIcon } from './icons';
 import { Avatar } from './ui';
 
@@ -11,7 +12,11 @@ type Language = 'en' | 'zh';
 export interface MenuItem { label: string; onClick: () => void; danger?: boolean; }
 export type SettingsSection = 'account' | 'preferences' | 'integrations' | 'data';
 
-export const SyncBadge: React.FC<{ status: SyncStatus; onRetry: () => void; language: Language }> = ({ status, onRetry, language }) => {
+export const SyncBadge: React.FC<{ status: SyncStatus; drive?: DriveStatus; onRetry: () => void; language: Language }> = ({ status, drive, onRetry, language }) => {
+  if (drive) {
+    const [icon, label] = drive === 'saved' ? [<Cloud key="i" className="w-3.5 h-3.5" />, 'Google Drive'] : drive === 'syncing' ? [null, t('sync.saving', language)] : [<CloudOff key="i" className="w-3.5 h-3.5" />, t('drive.notSynced', language)];
+    return <span role="status" className={`text-xs flex items-center gap-1 ${drive === 'saved' || drive === 'syncing' ? 'text-text-secondary' : 'text-amber-700 dark:text-amber-400'}`}>{icon}{label}</span>;
+  }
   if (status === 'error') return <button onClick={onRetry} className="chip text-rose-600" role="status">{t('sync.error', language)} · {t('sync.retry', language)}</button>;
   if (status === 'saved') return null;
   return <span role="status" className="text-xs text-text-secondary flex items-center gap-1"><CheckIcon className="w-3.5 h-3.5" />{status === 'local' ? (language === 'zh' ? '本機儲存' : 'Local storage') : t('sync.' + status, language)}</span>;

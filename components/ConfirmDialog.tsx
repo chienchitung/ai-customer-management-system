@@ -9,6 +9,7 @@ interface ConfirmOptions {
   discard?: boolean;
   danger?: boolean;
   confirmLabel?: string;
+  cancelLabel?: string;
 }
 
 type ConfirmFn = (message: string, options?: ConfirmOptions) => Promise<boolean>;
@@ -39,7 +40,7 @@ export const ConfirmProvider: React.FC<{ language: 'en' | 'zh'; children: React.
         <p className="text-sm text-text-primary whitespace-pre-wrap">{state?.message}</p>
         <div className="flex justify-end gap-2 mt-6">
           <button autoFocus={state?.options.discard} onClick={() => close(false)} className="btn btn-secondary">
-            {t(state?.options.discard ? 'confirm.keepEditing' : 'confirm.cancel', language)}
+            {state?.options.cancelLabel ?? t(state?.options.discard ? 'confirm.keepEditing' : 'confirm.cancel', language)}
           </button>
           <button
             autoFocus={!state?.options.discard}

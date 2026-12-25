@@ -15,6 +15,8 @@ import { CommandPalette, Sidebar } from './Shell';
 import { ViewListIcon, ViewGridIcon, PlusIcon, ChatbotIcon, PasteIcon, SearchIcon, DocumentIcon, CalendarIcon } from './icons';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useDueReminders } from '../hooks/useDueReminders';
+import { DriveActions, DriveBanner, DriveSignIn, useDriveActions } from './DriveAccount';
+import { DriveSync, driveAvailable, useDriveSync } from '../hooks/useDriveSync';
 import { useCustomerStore } from '../hooks/useCustomerStore';
 import { isCloud } from '../lib/supabase';
 import { t, tf } from '../localization';
@@ -65,17 +67,28 @@ interface WorkspaceProps {
   onSignOut: () => void;
 }
 
-/**
- * The signed-in workspace. Owns customer data and all dialogs.
- */
-export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId, userEmail, onSignOut }) => {
+/** Owns the customer data. With Google sign-in set up, nothing but the sign-in page shows until the user is signed in. */
+export const Workspace: React.FC<WorkspaceProps> = props => {
+  const { prefs: { language }, updatePrefs, userId } = props;
+  const store = useCustomerStore(userId, () => createDemoCustomers(language));
+  const drive = useDriveSync(store.customers, store.setCustomers); // after the store: it relies on the store's effects running first
+  const driveActions = useDriveActions(drive, language);
+  if (driveAvailable && !drive.account) {
+    return <DriveSignIn actions={driveActions} language={language} onToggleLanguage={() => updatePrefs({ language: language === 'en' ? 'zh' : 'en' })} />;
+  }
+  return <WorkspaceView {...props} store={{ ...store, loaded: store.loaded && drive.ready }} drive={drive} driveActions={driveActions} />;
+};
+
+interface WorkspaceViewProps extends WorkspaceProps { store: ReturnType<typeof useCustomerStore>; drive: DriveSync; driveActions: DriveActions }
+
+/** The signed-in workspace, with all dialogs. */
+const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userEmail, onSignOut, store, drive, driveActions }) => {
   const toast = useToast();
   const confirm = useConfirm();
   const { language, theme, viewMode, mainView, isAIAssistantOpen } = prefs;
   // Below 1280px the expanded sidebar would squeeze the content, so it shows as an icon rail.
   const isWideScreen = useMediaQuery('(min-width: 1280px)');
   const sidebarCollapsed = prefs.sidebarCollapsed || !isWideScreen;
-  const store = useCustomerStore(userId, () => createDemoCustomers(language));
   const { customers, setCustomers } = store;
   const [legacy, setLegacy] = useState<Customer[]>(() => (isCloud ? readLegacyCustomers() : []));
 
@@ -291,10 +304,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
   ];
 
   const settingsProps = {
-    language, userEmail,
+    language, userEmail: userEmail ?? drive.account?.email ?? null,
     onOpenSettings: setSettingsSection,
     onShowShortcuts: () => setIsShortcutsOpen(true),
-    onSignOut,
+    onSignOut: drive.account ? driveActions.signOut : onSignOut,
   };
 
   const viewToggle = (
@@ -333,7 +346,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
         onReadDocument={() => setDocAgentFor(null)}
         footer={
           <div className="space-y-2 border-t border-border pt-3">
-            <div className={sidebarCollapsed ? 'hidden' : 'px-2 flex items-center justify-between'}><span className="text-xs font-medium text-text-secondary">{language === 'zh' ? '資料狀態' : 'Data status'}</span><SyncBadge status={store.status} onRetry={store.retry} language={language} /></div>
+            <div className={sidebarCollapsed ? 'hidden' : 'px-2 flex items-center justify-between'}><span className="text-xs font-medium text-text-secondary">{language === 'zh' ? '資料狀態' : 'Data status'}</span><SyncBadge status={store.status} drive={drive.account ? drive.status : undefined} onRetry={store.retry} language={language} /></div>
             <SettingsMenu {...settingsProps} variant={sidebarCollapsed ? 'icon' : 'account'} />
           </div>
         }
@@ -342,7 +355,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
       <div className="flex-grow min-w-0 flex flex-col bg-background overflow-hidden">
         <header className="h-16 flex-shrink-0 border-b border-border bg-surface/95 backdrop-blur-xl px-4 md:px-6 flex items-center gap-3">
           <div className="flex-grow min-w-0"><p className="text-xs text-text-secondary">Pulse CRM <span className="mx-1.5">/</span> {settingsSection ? (language === 'zh' ? '設定' : 'Settings') : t(`shell.titles.${mainView}`, language)}</p><h1 className="text-lg font-semibold tracking-tight truncate">{settingsSection ? (language === 'zh' ? '設定' : 'Settings') : t(`shell.titles.${mainView}`, language)}</h1></div>
-          <span className="hidden sm:inline md:hidden"><SyncBadge status={store.status} onRetry={store.retry} language={language} /></span>
+          <span className="hidden sm:inline md:hidden"><SyncBadge status={store.status} drive={drive.account ? drive.status : undefined} onRetry={store.retry} language={language} /></span>
           {/* The dashboard and settings show the full controls, with the rate details. */}
           {(mainView === 'today' || mainView === 'management') && !settingsSection && <div className="hidden md:block"><CurrencyControls language={language} compact /></div>}
           {mainView === 'management' && !settingsSection && viewToggle}
@@ -373,6 +386,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
             onChange={e => { const f = e.target.files?.[0]; if (f) handleImport(f); e.target.value = ''; }} />
         </header>
 
+        <DriveBanner drive={drive} actions={driveActions} language={language} />
         {demoCount > 0 && !demoBannerHidden && store.loaded && !settingsSection && (
           <div className="border-b border-border bg-amber-50 dark:bg-amber-500/10 px-4 md:px-6 py-2 flex flex-wrap items-center gap-2 text-sm" role="status">
             <span className="flex-grow min-w-0">{tf('demo.banner', language, { n: demoCount })}</span>
@@ -391,7 +405,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
         <main id="main-content" tabIndex={-1} className={`flex-grow min-h-0 outline-none ${mainView === 'management' && !settingsSection && customers.length > 0 ? 'pb-16 md:pb-0' : 'p-4 md:p-6 pb-20 md:pb-6'}`}>
           <div key={mainView} className="animate-fade-in h-full">
             <ErrorBoundary language={language}><Suspense fallback={<ViewSkeleton />}>
-            {settingsSection ? <SettingsPage section={settingsSection} onSection={setSettingsSection} language={language} theme={theme} userEmail={userEmail} onLanguage={language => updatePrefs({ language })} onTheme={theme => updatePrefs({ theme })} dueReminders={prefs.dueReminders} onDueReminders={on => updatePrefs({ dueReminders: on })} dataItems={dataItems} onBack={() => setSettingsSection(null)} /> : !store.loaded ? (
+            {settingsSection ? <SettingsPage section={settingsSection} onSection={setSettingsSection} language={language} theme={theme} userEmail={userEmail} drive={drive} driveActions={driveActions} onLanguage={language => updatePrefs({ language })} onTheme={theme => updatePrefs({ theme })} dueReminders={prefs.dueReminders} onDueReminders={on => updatePrefs({ dueReminders: on })} dataItems={dataItems} onBack={() => setSettingsSection(null)} /> : !store.loaded ? (
               <ViewSkeleton />
             ) : customers.length === 0 ? (
               <WelcomeScreen onOpenAddCustomerModal={openAddModal} onOpenCapture={() => setIsCaptureOpen(true)} onLoadDemo={loadDemo} language={language} />
