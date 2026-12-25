@@ -32,7 +32,7 @@ export const CustomerProfileCard: React.FC<{customer: Customer, language: 'en' |
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
             <div>
                 <h4 className="text-xs font-medium text-text-secondary mb-1">{t('dealValue', language)}</h4>
-                <p className="text-base font-semibold tabular-nums"><DealAmount customer={customer} equivalent /></p>
+                <p className="text-base font-semibold tabular-nums"><DealAmount customer={customer} also="all" /></p>
             </div>
              <div>
                 <h4 className="text-xs font-medium text-text-secondary mb-1">{t('knownCompetitors', language)}</h4>

@@ -45,5 +45,5 @@ test('a phone can reach text capture and document reading from the + button', as
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   }
-  await expect(page.getByText('USD 75,000', { exact: true }).first()).toBeVisible(); // deal amounts show on phones
+  await expect(page.getByText(/^USD\s75,000/).first()).toBeVisible(); // deal amounts show on phones
 });

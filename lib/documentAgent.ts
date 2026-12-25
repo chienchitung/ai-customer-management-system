@@ -1,7 +1,8 @@
 import { Customer, CustomerStatus, InteractionType } from '../types';
 import { withStatus } from './insights';
 import { generateId } from './ids';
-import { readAmount } from './currency';
+import { normalizeCurrency, readAmount } from './currency';
+import { ReadProduct, newProducts, productsLabel } from './products';
 
 // The document agent: ComPDF turns a file into text, the model reads it, and these pure
 // functions decide what that means for the CRM. Nothing here changes data on its own;
@@ -27,6 +28,7 @@ export interface DocumentAnalysis {
   nextActionDueDate?: string;
   newPainPoints?: string[];
   newCompetitors?: string[];
+  products?: ReadProduct[];
   /** Clauses or terms the rep should check before acting (payment terms, penalties, renewals). */
   watchItems?: string[];
 }
@@ -76,7 +78,7 @@ export const matchCustomer = (a: DocumentAnalysis, customers: Customer[]): { cus
   return null;
 };
 
-export type ChangeKey = 'dealValue' | 'status' | 'nextAction' | 'painPoints' | 'competitors';
+export type ChangeKey = 'dealValue' | 'status' | 'nextAction' | 'products' | 'painPoints' | 'competitors';
 
 export interface ProposedChange {
   key: ChangeKey;
@@ -114,11 +116,19 @@ export const proposeChanges = (customer: Customer, a: DocumentAnalysis, today: s
     const due = isISODate(a.nextActionDueDate) && a.nextActionDueDate! >= today ? a.nextActionDueDate! : today;
     changes.push({ key: 'nextAction', from: customer.nextAction?.description ?? '', to: `${a.nextActionDescription.trim()} (${due})` });
   }
+  const products = newProducts(customer.products, a.products);
+  if (products.length) changes.push({ key: 'products', from: '', to: productsLabel(products) });
   const pains = newItems(customer.customerPainPoints, a.newPainPoints);
   if (pains.length) changes.push({ key: 'painPoints', from: '', to: pains.join('; ') });
   const rivals = newItems(customer.competitors, a.newCompetitors);
   if (rivals.length) changes.push({ key: 'competitors', from: '', to: rivals.join('; ') });
   return changes;
+};
+
+/** The document's products, without prices when those are in another currency than the deal's. */
+const pricedIn = (a: DocumentAnalysis, dealCurrency: string): ReadProduct[] => {
+  const matches = !a.currency?.trim() || normalizeCurrency(a.currency) === dealCurrency;
+  return (a.products ?? []).map(p => (matches ? p : { ...p, unitPrice: undefined }));
 };
 
 /** One interaction-log line for the document, so the history shows what was read and what to watch. */
@@ -153,6 +163,7 @@ export const applyDocument = (
     const due = isISODate(a.nextActionDueDate) && a.nextActionDueDate! >= today ? a.nextActionDueDate! : today;
     c.nextAction = { description: a.nextActionDescription.trim(), dueDate: due };
   }
+  if (pick.has('products')) c.products = [...(c.products ?? []), ...newProducts(c.products, pricedIn(a, c.dealCurrency || 'USD'))];
   if (pick.has('painPoints')) c.customerPainPoints = [...(c.customerPainPoints ?? []), ...newItems(c.customerPainPoints, a.newPainPoints)];
   if (pick.has('competitors')) c.competitors = [...(c.competitors ?? []), ...newItems(c.competitors, a.newCompetitors)];
   c.interactions = [{ id: generateId(), type: InteractionType.NOTE, date: today, summary: logText }, ...c.interactions];
@@ -167,6 +178,7 @@ export const prefillFromDocument = (a: DocumentAnalysis, today: string): Partial
   email: a.counterpartyEmail,
   dealValue: readAmount(a.amount, a.currency).value,
   dealCurrency: readAmount(a.amount, a.currency).currency,
+  products: newProducts([], pricedIn(a, readAmount(a.amount, a.currency).currency ?? 'USD')),
   customerPainPoints: a.newPainPoints ?? [],
   competitors: a.newCompetitors ?? [],
   nextAction: a.nextActionDescription?.trim()

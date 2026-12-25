@@ -1,3 +1,4 @@
+import { ProductFields, ProductRow, rowsMissingName, toProducts, toRows } from './ProductFields';
 import React, { useState, useEffect, useRef } from 'react';
 import { CURRENCIES } from '../lib/currency';
 import { DealAmount } from './Currency';
@@ -45,6 +46,7 @@ const getInitialState = (customer: Partial<Customer> | null) => {
             email: customer.email || '',
             dealValue: customer.dealValue?.toString() || '',
             keyContacts: customer.keyContacts?.length ? [...customer.keyContacts] : [{ id: generateId(), name: '', title: '' }],
+            products: toRows(customer.products),
             customerPainPoints: customer.customerPainPoints?.length ? [...customer.customerPainPoints] : [''],
             competitors: customer.competitors?.length ? [...customer.competitors] : [''],
             nextAction: {
@@ -61,6 +63,7 @@ const getInitialState = (customer: Partial<Customer> | null) => {
         email: '',
         dealValue: '',
         keyContacts: [{ id: generateId(), name: '', title: '' }],
+        products: [] as ProductRow[],
         customerPainPoints: [''],
         competitors: [''],
         nextAction: { description: '', dueDate: '' },
@@ -133,7 +136,7 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const { dealCurrency, status, name, company, email, dealValue, keyContacts, customerPainPoints, competitors, nextAction } = formData;
+    const { dealCurrency, status, name, company, email, dealValue, products, keyContacts, customerPainPoints, competitors, nextAction } = formData;
     // In-app validation (localized, shown next to each field) instead of the browser's own bubbles.
     const zh = language === 'zh';
     const errors: FieldErrors = {};
@@ -148,9 +151,12 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
       return;
     }
 
+    if (rowsMissingName(products)) { setError(t('products.needName', language)); return; }
+    setError('');
     const finalData: Partial<Customer> = {
         dealCurrency, status, name: name.trim(), company: company.trim(), email: email.trim(),
         dealValue: dealValue ? parseFloat(dealValue) : undefined,
+        products: toProducts(products),
         keyContacts: keyContacts.filter(c => c.name.trim() !== ''),
         customerPainPoints: customerPainPoints.map(p => p.trim()).filter(p => p !== ''),
         competitors: competitors.map(c => c.trim()).filter(c => c !== ''),
@@ -210,12 +216,10 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
             </div>
           </div>
         )}
-        {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
-        
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
             {/* Left Column: Primary & Deal Info */}
             <div className="space-y-4">
-                <h4 className="card-title">{t('modal.primaryInfo', language)}</h4>
+                <h3 className="card-title">{t('modal.primaryInfo', language)}</h3>
                 <div><label htmlFor="customer-status" className="block text-xs font-medium text-text-secondary mb-1">{language === 'zh' ? '商機階段' : 'Deal stage'}</label><select id="customer-status" name="status" value={formData.status} onChange={handleInputChange} className="input">{Object.values(CustomerStatus).map(status => <option key={status} value={status}>{translateStatus(status, language)}</option>)}</select></div>
                 <div>
                   <label htmlFor="customer-name" className="block text-xs font-medium text-text-secondary mb-1">{t('modal.fullName', language)} *</label>
@@ -240,13 +244,13 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
                     <select id="deal-currency" name="dealCurrency" aria-label={language === 'zh' ? '交易原幣' : 'Original currency'} className="input w-24 flex-shrink-0" value={formData.dealCurrency} onChange={handleInputChange}>{CURRENCIES.map(c => <option key={c}>{c}</option>)}</select>
                   </div>
                   <FieldError id="customer-dealValue-error" message={fieldErrors.dealValue} />
-                  {formData.dealValue !== '' && !fieldErrors.dealValue && <p className="mt-1 text-xs text-text-secondary"><DealAmount equivalent customer={{ dealValue: Number(formData.dealValue), dealCurrency: formData.dealCurrency } as Customer} /></p>}
+                  {formData.dealValue !== '' && !fieldErrors.dealValue && <p className="mt-1 text-xs text-text-secondary"><DealAmount also="all" customer={{ dealValue: Number(formData.dealValue), dealCurrency: formData.dealCurrency } as Customer} /></p>}
                 </div>
             </div>
 
             {/* Right Column: Next Action */}
             <div className="space-y-4">
-                 <h4 className="card-title">{t('nextAction', language)}</h4>
+                 <h3 className="card-title">{t('nextAction', language)}</h3>
                 <div>
                     <label htmlFor="customer-description" className="block text-xs font-medium text-text-secondary mb-1">{t('modal.nextActionDesc', language)}</label>
                     <textarea id="customer-description" name="description" value={formData.nextAction.description} onChange={handleNextActionChange} className="input" rows={3} />
@@ -258,6 +262,10 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
             </div>
         </div>
 
+        <ProductFields rows={formData.products} onChange={products => setFormData(prev => ({ ...prev, products }))} currency={formData.dealCurrency} dealValue={formData.dealValue}
+          onUseTotal={total => setFormData(prev => ({ ...prev, dealValue: String(total) }))} language={language} />
+        {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
+
         {/* Optional details, collapsed unless they already contain data */}
         <details open={hasDetails} className="group rounded-lg border border-border">
         <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-text-primary list-none flex items-center gap-2 hover:bg-secondary/50 rounded-lg">
@@ -265,7 +273,7 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
         </summary>
         <div className="px-4 pb-4 space-y-6">
         <div className="pt-2">
-            <h4 className="card-title">{t('keyContacts', language)}</h4>
+            <h3 className="card-title">{t('keyContacts', language)}</h3>
             <div className="space-y-3 mt-3">
             {formData.keyContacts.map((contact, index) => (
                 <div key={contact.id} className="grid grid-cols-[1fr,1fr,auto] gap-4 items-end">
@@ -288,7 +296,7 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
 
         {/* Intelligence (Full Width) */}
         <div className="pt-4">
-            <h4 className="card-title">{t('customerPainPoints', language)} &amp; {t('knownCompetitors', language)}</h4>
+            <h3 className="card-title">{t('customerPainPoints', language)} &amp; {t('knownCompetitors', language)}</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-3">
                 {renderDynamicList('customerPainPoints', 'customerPainPoints', 'modal.addPainPoint')}
                 {renderDynamicList('competitors', 'knownCompetitors', 'modal.addCompetitor')}

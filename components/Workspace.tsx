@@ -23,6 +23,7 @@ import { todayISO } from '../lib/dates';
 import { buildWorkList } from '../lib/insights';
 import { createDemoCustomers, isDemoCustomer } from '../data/demo';
 import { Prefs, exportJSON, exportCSV, downloadFile, parseCustomers, takeUnreadableData } from '../lib/storage';
+import { CurrencyControls } from './Currency';
 import { ErrorBoundary } from './ErrorBoundary';
 import { useCustomerActions } from '../hooks/useCustomerActions';
 
@@ -333,6 +334,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
         <header className="h-16 flex-shrink-0 border-b border-border bg-surface/95 backdrop-blur-xl px-4 md:px-6 flex items-center gap-3">
           <div className="flex-grow min-w-0"><p className="text-xs text-text-secondary">Pulse CRM <span className="mx-1.5">/</span> {settingsSection ? (language === 'zh' ? '設定' : 'Settings') : t(`shell.titles.${mainView}`, language)}</p><h1 className="text-lg font-semibold tracking-tight truncate">{settingsSection ? (language === 'zh' ? '設定' : 'Settings') : t(`shell.titles.${mainView}`, language)}</h1></div>
           <span className="hidden sm:inline md:hidden"><SyncBadge status={store.status} onRetry={store.retry} language={language} /></span>
+          {/* The dashboard and settings show the full controls, with the rate details. */}
+          {mainView !== 'dashboard' && !settingsSection && <div className="hidden md:block"><CurrencyControls language={language} compact /></div>}
           {mainView === 'management' && !settingsSection && viewToggle}
           {mainView === 'management' && !settingsSection && (
             <button

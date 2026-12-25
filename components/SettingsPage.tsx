@@ -21,7 +21,7 @@ function ReminderSetting({ enabled, onChange, zh }: { enabled: boolean; onChange
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium">{zh ? '到期提醒' : 'Due reminders'}</p>
-          <p className="text-xs text-text-secondary">{zh ? '每天一次，以桌面通知提醒今天到期與逾期的跟進；分頁標題也會顯示待辦數量。' : 'A daily desktop notification for due and overdue follow-ups. The tab title also shows the count.'}</p>
+          <p className="text-xs text-text-secondary">{zh ? '每天一次，以桌面通知提醒今天到期與逾期的跟進，以及 7 天內到期的產品；分頁標題也會顯示待辦數量。' : 'A daily desktop notification for due and overdue follow-ups. The tab title also shows the count.'}</p>
         </div>
         <button type="button" role="switch" aria-checked={enabled} disabled={!supported || (permission === 'denied' && !enabled)} onClick={toggle}
           className={`relative w-11 h-6 rounded-full flex-shrink-0 transition-colors disabled:opacity-50 ${enabled ? 'bg-primary' : 'bg-border'}`}

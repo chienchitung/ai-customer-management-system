@@ -10,6 +10,7 @@ import { Avatar, STATUS_DOT, Tabs } from '../ui';
 import { PencilIcon, TrashIcon, DocumentIcon } from '../icons';
 import { InteractionLogger } from './InteractionLogger';
 import { InteractionTable } from './InteractionTable';
+import { ProductsCard } from './ProductsCard';
 import { NextActionCard } from './NextActionCard';
 import { KeyContactsCard } from './ProfileCards';
 import { CustomerProfileCard } from './ProfileCards';
@@ -77,7 +78,7 @@ export const CustomerDetails: React.FC<{
                     {customer.company}
                     {customer.email && <> &middot; <a href={`mailto:${customer.email}`} className="hover:text-primary hover:underline">{customer.email}</a></>}
                 </p>
-                {customer.dealValue ? <p className="text-sm font-medium mt-0.5"><DealAmount customer={customer} equivalent /></p> : null}
+                {customer.dealValue ? <p className="text-sm font-medium mt-0.5"><DealAmount customer={customer} also="all" /></p> : null}
             </div>
             <div className="flex items-center gap-1">
                 <label className="relative">
@@ -121,6 +122,7 @@ export const CustomerDetails: React.FC<{
                     />
                     <KeyContactsCard contacts={customer.keyContacts} language={language} />
                 </div>
+                <ProductsCard customer={customer} language={language} onEdit={onEditCustomer} />
                 <InteractionLogger customer={customer} onAddInteraction={onAddInteraction} onUpdateCustomer={onUpdateCustomer} onSetNextAction={onSetNextAction} language={language} />
                 <CustomerProfileCard customer={customer} language={language} />
                 <div className="card">

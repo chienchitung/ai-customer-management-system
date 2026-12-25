@@ -1,4 +1,6 @@
-import { DealAmount, useCurrency } from './Currency';
+import { ExpiryText } from './customers/ProductsCard';
+import { expiringProducts } from '../lib/products';
+import { DealAmount, useCurrency, useSecondAmount } from './Currency';
 import { convertMoney, formatMoney } from '../lib/currency';
 import React, { useMemo, useState } from 'react';
 import { Customer, NextAction } from '../types';
@@ -28,8 +30,13 @@ interface TodayViewProps {
 
 const TodayView: React.FC<TodayViewProps> = ({ customers, language, onOpenCustomer, onComplete, onSnooze, onSetNextAction }) => {
   const today = todayISO();
-  const items = useMemo(() => buildWorkList(customers, today), [customers, today]);
   const fx = useCurrency();
+  const second = useSecondAmount();
+  const items = useMemo(
+    () => buildWorkList(customers, today, 7, c => convertMoney(c.dealValue ?? 0, c.dealCurrency || 'USD', fx.currency, fx.rates) ?? 0),
+    [customers, today, fx.currency, fx.rates],
+  );
+  const expiring = useMemo(() => expiringProducts(customers, today), [customers, today]);
   const missing = customers.some(c => c.dealValue != null && convertMoney(c.dealValue, c.dealCurrency || 'USD', fx.currency, fx.rates) == null);
   const metrics = useMemo(() => computeMetrics(customers.map(c => ({ ...c, dealValue: c.dealValue == null ? undefined : convertMoney(c.dealValue, c.dealCurrency || 'USD', fx.currency, fx.rates) ?? undefined })), today), [customers, today, fx.currency, fx.rates]);
   const [hints, setHints] = useState<Record<string, string>>({});
@@ -72,11 +79,117 @@ const TodayView: React.FC<TodayViewProps> = ({ customers, language, onOpenCustom
     noNextAction: 'text-text-secondary', upcoming: 'text-emerald-700 dark:text-emerald-400',
   };
 
-  const stat = (label: string, value: string | number, dot?: string) => (
+  const stat = (label: string, value: string | number, dot?: string, note?: string) => (
     <div className="card metric-card px-4 sm:px-5 py-4 min-w-0">
       <p className="text-xs text-text-secondary flex items-center gap-1.5">{dot && <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />}{label}</p>
       <p className="text-base sm:text-xl xl:text-2xl font-bold tracking-tight mt-1 tabular-nums">{value}</p>
+      {note && <p className="text-xs text-text-secondary mt-0.5 tabular-nums">{note}</p>}
     </div>
+  );
+
+  const renderGroup = (kind: TaskKind) => {
+    const group = items.filter(i => i.kind === kind);
+    if (!group.length) return null;
+    // Long groups are capped so the list stays a short, actionable to-do list.
+    const isExpanded = expanded.has(kind);
+    const visible = isExpanded ? group : group.slice(0, GROUP_LIMIT);
+    return (
+      <section key={kind} aria-label={t(`todayView.${kind}`, language)}>
+        <h2 className="flex items-center gap-2 mb-2 text-xs font-medium text-text-secondary">
+          <span className={`w-1.5 h-1.5 rounded-full ${DOT[kind]}`} />
+          {t(`todayView.${kind}`, language)}
+          <span className="tabular-nums">{group.length}</span>
+        </h2>
+        <ul className="card divide-y divide-border overflow-hidden shadow-sm">
+          {visible.map(item => {
+            const c = item.customer;
+            const hint = hints[c.id] ?? getCachedProactiveSummary(c, language);
+            return (
+              <li key={c.id} className="group flex flex-col lg:flex-row lg:items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors">
+                <button onClick={() => onOpenCustomer(c.id)} className="flex items-start gap-3 flex-grow min-w-0 text-left">
+                  <Avatar name={c.name} />
+                  <span className="min-w-0 flex-grow">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="text-sm font-medium group-hover:text-primary transition-colors">{c.name}</span>
+                      <span className="text-sm text-text-secondary">{c.company}</span>
+                      <StatusBadge status={c.status} language={language} />
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-1.5 mt-0.5 text-xs text-text-secondary">
+                      <span className={`font-medium ${REASON_TONE[item.kind]}`}>{reason(item)}</span>
+                      {c.nextAction && <><span aria-hidden="true">·</span><span className="truncate max-w-[28rem]">{c.nextAction.description}</span></>}
+                      {c.nextAction?.dueDate && <span className="whitespace-nowrap">· {formatDate(c.nextAction.dueDate, language)}</span>}
+                    </span>
+                    {hint && (
+                      <span className="flex gap-1.5 mt-1.5 text-xs text-text-primary">
+                        <SparklesIcon className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-px" />
+                        <span>{hint.replace(/\*\*/g, '')}</span>
+                      </span>
+                    )}
+                  </span>
+                </button>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 lg:flex-shrink-0 pl-11 lg:pl-0">
+                  {c.dealValue ? <span className="text-sm font-medium tabular-nums flex-shrink-0 mr-auto lg:mr-0 lg:min-w-[150px] lg:text-right"><DealAmount customer={c} /></span> : <span className="hidden lg:block lg:min-w-[150px]" />}
+                  {/* Fixed width keeps the amount column aligned whichever actions a row has. */}
+                  <div className="flex items-center justify-end gap-1.5 whitespace-nowrap lg:w-[14.5rem]">
+                  {c.nextAction ? (
+                    <>
+                      <button onClick={() => onSnooze(c.id, 1)} className="btn btn-ghost btn-sm">{t('todayView.snooze', language)}</button>
+                      <button onClick={() => onComplete(c.id)} className="btn btn-secondary btn-sm"><CheckIcon className="w-3.5 h-3.5" />{t('todayView.complete', language)}</button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => onSetNextAction(c.id, { description: tf('todayView.defaultAction', language, { name: c.name }), dueDate: addDays(today, 1) })}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      {t('todayView.setAction', language)}
+                    </button>
+                  )}
+                  <button onClick={() => onOpenCustomer(c.id)} className="btn btn-ghost btn-sm">{t('todayView.open', language)}</button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {group.length > GROUP_LIMIT && (
+          <button
+            onClick={() => setExpanded(prev => { const next = new Set(prev); if (next.has(kind)) next.delete(kind); else next.add(kind); return next; })}
+            aria-expanded={isExpanded}
+            className="btn btn-ghost btn-sm mt-1 text-text-secondary"
+          >
+            {isExpanded ? t('todayView.showLess', language) : tf('todayView.showAll', language, { n: group.length })}
+          </button>
+        )}
+      </section>
+    );
+  };
+
+  const expirySection = expiring.length > 0 && (
+    <section aria-label={t('products.expiring', language)}>
+      <h2 className="flex items-center gap-2 mb-2 text-xs font-medium text-text-secondary">
+        <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />{t('products.expiring', language)}<span className="tabular-nums">{expiring.length}</span>
+      </h2>
+      <ul className="card divide-y divide-border overflow-hidden shadow-sm">
+        {expiring.map(({ customer: c, product: p }) => (
+          <li key={`${c.id}-${p.id}`} className="flex flex-col sm:flex-row sm:items-center gap-2 px-4 py-3">
+            <button onClick={() => onOpenCustomer(c.id)} className="flex items-start gap-3 flex-grow min-w-0 text-left">
+              <Avatar name={c.name} />
+              <span className="min-w-0">
+                <span className="block text-sm"><span className="font-medium">{p.name}</span>{p.quantity !== undefined && <span className="text-text-secondary"> × {p.quantity}</span>} <span className="text-text-secondary">{c.name} · {c.company}</span></span>
+                <span className="block text-xs mt-0.5"><ExpiryText date={p.expiresOn!} language={language} /></span>
+              </span>
+            </button>
+            <span className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+              {/* Never replace a next action the user already planned. */}
+              {c.nextAction
+                ? <span className="text-xs text-text-secondary px-2">{t('products.planned', language)}</span>
+                : <button onClick={() => onSetNextAction(c.id, { description: tf('products.renewAction', language, { name: c.name, product: p.name }), dueDate: today })} className="btn btn-secondary btn-sm">{t('products.renew', language)}</button>}
+              <button onClick={() => onOpenCustomer(c.id)} className="btn btn-ghost btn-sm">{t('todayView.open', language)}</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 
   return (
@@ -98,90 +211,15 @@ const TodayView: React.FC<TodayViewProps> = ({ customers, language, onOpenCustom
           {stat(t('todayView.statOverdue', language), count('overdue'), DOT.overdue)}
           {stat(t('todayView.statToday', language), count('dueToday'), DOT.dueToday)}
           {stat(t('todayView.statStale', language), count('stale'), DOT.stale)}
-          {stat(t('todayView.statForecast', language), missing ? '—' : formatMoney(metrics.weightedForecast, fx.currency))}
+          {stat(t('todayView.statForecast', language), missing ? '—' : formatMoney(Math.round(metrics.weightedForecast), fx.currency), undefined, missing ? '' : second(metrics.weightedForecast))}
         </div>
 
-        {items.length === 0 ? (
+        {items.length === 0 && expiring.length === 0 ? (
           <div className="card p-12 text-center">
             <CheckIcon className="w-8 h-8 mx-auto text-emerald-500" />
             <p className="mt-3 text-sm text-text-secondary">{t('todayView.allClear', language)}</p>
           </div>
-        ) : GROUPS.map(kind => {
-          const group = items.filter(i => i.kind === kind);
-          if (!group.length) return null;
-          // Long groups are capped so the list stays a short, actionable to-do list.
-          const isExpanded = expanded.has(kind);
-          const visible = isExpanded ? group : group.slice(0, GROUP_LIMIT);
-          return (
-            <section key={kind} aria-label={t(`todayView.${kind}`, language)}>
-              <h2 className="flex items-center gap-2 mb-2 text-xs font-medium text-text-secondary">
-                <span className={`w-1.5 h-1.5 rounded-full ${DOT[kind]}`} />
-                {t(`todayView.${kind}`, language)}
-                <span className="tabular-nums">{group.length}</span>
-              </h2>
-              <ul className="card divide-y divide-border overflow-hidden shadow-sm">
-                {visible.map(item => {
-                  const c = item.customer;
-                  const hint = hints[c.id] ?? getCachedProactiveSummary(c, language);
-                  return (
-                    <li key={c.id} className="group flex flex-col lg:flex-row lg:items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors">
-                      <button onClick={() => onOpenCustomer(c.id)} className="flex items-start gap-3 flex-grow min-w-0 text-left">
-                        <Avatar name={c.name} />
-                        <span className="min-w-0 flex-grow">
-                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="text-sm font-medium group-hover:text-primary transition-colors">{c.name}</span>
-                            <span className="text-sm text-text-secondary">{c.company}</span>
-                            <StatusBadge status={c.status} language={language} />
-                          </span>
-                          <span className="flex flex-wrap items-center gap-x-1.5 mt-0.5 text-xs text-text-secondary">
-                            <span className={`font-medium ${REASON_TONE[item.kind]}`}>{reason(item)}</span>
-                            {c.nextAction && <><span aria-hidden="true">·</span><span className="truncate max-w-[28rem]">{c.nextAction.description}</span></>}
-                            {c.nextAction?.dueDate && <span className="whitespace-nowrap">· {formatDate(c.nextAction.dueDate, language)}</span>}
-                          </span>
-                          {hint && (
-                            <span className="flex gap-1.5 mt-1.5 text-xs text-text-primary">
-                              <SparklesIcon className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-px" />
-                              <span>{hint.replace(/\*\*/g, '')}</span>
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 lg:flex-shrink-0 pl-11 lg:pl-0">
-                        {c.dealValue ? <span className="text-sm font-medium tabular-nums flex-shrink-0 mr-auto lg:mr-0 lg:min-w-[150px] lg:text-right"><DealAmount customer={c} /></span> : <span className="hidden lg:block lg:min-w-[150px]" />}
-                        {/* Fixed width keeps the amount column aligned whichever actions a row has. */}
-                        <div className="flex items-center justify-end gap-1.5 whitespace-nowrap lg:w-[14.5rem]">
-                        {c.nextAction ? (
-                          <>
-                            <button onClick={() => onSnooze(c.id, 1)} className="btn btn-ghost btn-sm">{t('todayView.snooze', language)}</button>
-                            <button onClick={() => onComplete(c.id)} className="btn btn-secondary btn-sm"><CheckIcon className="w-3.5 h-3.5" />{t('todayView.complete', language)}</button>
-                          </>
-                        ) : (
-                          <button
-                            onClick={() => onSetNextAction(c.id, { description: tf('todayView.defaultAction', language, { name: c.name }), dueDate: addDays(today, 1) })}
-                            className="btn btn-secondary btn-sm"
-                          >
-                            {t('todayView.setAction', language)}
-                          </button>
-                        )}
-                        <button onClick={() => onOpenCustomer(c.id)} className="btn btn-ghost btn-sm">{t('todayView.open', language)}</button>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {group.length > GROUP_LIMIT && (
-                <button
-                  onClick={() => setExpanded(prev => { const next = new Set(prev); if (next.has(kind)) next.delete(kind); else next.add(kind); return next; })}
-                  aria-expanded={isExpanded}
-                  className="btn btn-ghost btn-sm mt-1 text-text-secondary"
-                >
-                  {isExpanded ? t('todayView.showLess', language) : tf('todayView.showAll', language, { n: group.length })}
-                </button>
-              )}
-            </section>
-          );
-        })}
+        ) : <>{GROUPS.slice(0, 2).map(renderGroup)}{expirySection}{GROUPS.slice(2).map(renderGroup)}</>}
       </div>
     </div>
   );

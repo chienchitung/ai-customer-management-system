@@ -23,6 +23,7 @@ export const createDemoCustomers = (language: 'en' | 'zh' = 'zh'): Customer[] =>
       id: 'demo-2', name: 'Marcus Holloway', company: 'Cyber Solutions', email: 'marcus.h@cybersolutions.net',
       status: CustomerStatus.NEGOTIATION, lastContact: d(-4), dealValue: 120000, createdAt: d(-45),
       statusHistory: [{ status: CustomerStatus.LEAD, date: d(-45) }, { status: CustomerStatus.PROSPECT, date: d(-30) }, { status: CustomerStatus.NEGOTIATION, date: d(-8) }],
+      products: [{ id: 'demo-p3', name: L('Security suite, premium', '資安套件進階版'), quantity: 200, unitPrice: 600 }],
       customerPainPoints: [L('Security compliance concerns', '擔心資安合規'), L('High cost of current provider', '現有供應商費用過高')],
       keyContacts: [{ id: 'kc-2', name: 'Sarah Jenkins', title: L('Head of Security', '資安主管') }, { id: 'kc-3', name: 'Tom Riley', title: L('IT Director', 'IT 總監') }],
       competitors: ['Legacy Systems Inc.', 'SecureNet'],
@@ -43,6 +44,10 @@ export const createDemoCustomers = (language: 'en' | 'zh' = 'zh'): Customer[] =>
       id: 'demo-4', name: 'Aidan Gallagher', company: 'Quantum Dynamics', email: 'aidan.g@quantum.dev',
       status: CustomerStatus.CLOSED_WON, lastContact: d(-20), dealValue: 95000, createdAt: d(-70),
       statusHistory: [{ status: CustomerStatus.LEAD, date: d(-70) }, { status: CustomerStatus.PROSPECT, date: d(-55) }, { status: CustomerStatus.NEGOTIATION, date: d(-35) }, { status: CustomerStatus.CLOSED_WON, date: d(-20) }],
+      products: [
+        { id: 'demo-p1', name: L('Analytics license (annual)', '數據分析授權（年約）'), quantity: 50, unitPrice: 1500, expiresOn: d(18) },
+        { id: 'demo-p2', name: L('Onboarding', '導入服務'), quantity: 1, unitPrice: 20000 },
+      ],
       closedReason: L('Superior feature set compared to competitors.', '功能完整度勝過競爭對手'),
       interactions: [
         { id: 'int4_1', type: InteractionType.EMAIL, date: d(-20), summary: L('Contract signed. Onboarding scheduled.', '合約已簽署，已安排導入啟動會議。') },

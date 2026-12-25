@@ -1,4 +1,4 @@
-import { DealAmount, useCurrency } from './Currency';
+import { DealAmount, useCurrency, useSecondAmount } from './Currency';
 import { convertMoney, formatMoney } from '../lib/currency';
 import React, { useState } from 'react';
 import { Customer, CustomerStatus } from '../types';
@@ -33,6 +33,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
     onSelectCustomer
 }) => {
     const fx = useCurrency();
+  const second = useSecondAmount();
     const [draggedItem, setDraggedItem] = useState<Customer | null>(null);
     const [dropIndicator, setDropIndicator] = useState<{ status: CustomerStatus, index: number } | null>(null);
 
@@ -69,7 +70,14 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
     const columns = Object.values(CustomerStatus);
     const today = todayISO();
 
-    return (
+    const columnTotal = (list: Customer[]) => {
+    const values = list.map(c => (c.dealValue == null ? 0 : convertMoney(c.dealValue, c.dealCurrency || 'USD', fx.currency, fx.rates)));
+    if (values.some(v => v === null)) return '—';
+    const total = values.reduce<number>((a, b) => a + b!, 0);
+    return <>{formatMoney(Math.round(total), fx.currency)}{second(total) && <span className="block">{second(total)}</span>}</>;
+  };
+
+  return (
         <div 
             className="flex gap-3 overflow-x-auto p-4 md:p-6 h-full"
             onDragOver={(e) => e.preventDefault()}
@@ -93,7 +101,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                                     </h3>
                                     <span className="text-sm font-medium text-text-secondary tabular-nums">{customersInColumn.length}</span>
                                 </div>
-                                <p className="mt-0.5 pl-4 text-xs text-text-secondary tabular-nums truncate">{customersInColumn.some(c => c.dealValue != null && convertMoney(c.dealValue, c.dealCurrency || 'USD', fx.currency, fx.rates) == null) ? '—' : formatMoney(customersInColumn.reduce((sum, c) => sum + (convertMoney(c.dealValue ?? 0, c.dealCurrency || 'USD', fx.currency, fx.rates) ?? 0), 0), fx.currency)}</p>
+                                <p className="mt-0.5 pl-4 text-xs text-text-secondary tabular-nums truncate">{columnTotal(customersInColumn)}</p>
                             </div>
                             <div className="flex items-center">
                                 <button onClick={() => onOpenAddCustomerModal(status)} aria-label={`${t('addNewCustomer', language)}: ${translateStatus(status, language)}`} title={t('addNewCustomer', language)} className="w-8 h-8 flex items-center justify-center text-text-secondary hover:bg-black/5 dark:hover:bg-white/10 rounded-md transition-colors">

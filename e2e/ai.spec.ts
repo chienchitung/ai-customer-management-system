@@ -26,11 +26,11 @@ test('reads a document and applies only the ticked updates', async ({ page }) =>
 test('never stores an unsupported currency from a document', async ({ page }) => {
   await seed(page, [customer('a')]);
   await mockComPDF(page, 'x');
-  await mockAI(page, { ...analysis, currency: 'CNY' });
+  await mockAI(page, { ...analysis, currency: 'BRL' });
   await page.goto('/');
   await page.getByRole('button', { name: '讀取文件' }).click();
   await page.locator('[role=dialog] input[type=file]').setInputFiles(pdf);
-  await expect(page.getByRole('dialog').getByRole('status')).toContainText('CNY 92,000', { timeout: 15_000 });
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText('BRL 92,000', { timeout: 15_000 });
   await page.getByRole('button', { name: '套用並記錄' }).click();
   await expect.poll(async () => (await stored(page))[0].interactions.length).toBe(1);
   expect((await stored(page))[0]).toMatchObject({ dealValue: 1000, dealCurrency: 'USD' });
