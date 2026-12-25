@@ -151,6 +151,7 @@ export const translations = {
             placeholder: 'e.g. "Hi, I\'m Amy Lin, Procurement Manager at Acme Ltd (amy@acme.com). We are looking to replace our spreadsheet process..."',
             extract: 'Extract with AI', extracting: 'Extracting...',
         },
+        addMenu: 'Add',
         crash: { message: 'This view could not be shown. Reloading usually fixes it, and your data is saved.', reload: 'Reload' },
         accessCode: {
             title: 'Enter the access code', help: 'This site needs an access code before it can use AI and document reading. Ask the site owner for it. This browser will remember it.',
@@ -186,7 +187,7 @@ export const translations = {
         },
         bulk: { selectOne: 'Select {name}', selected: '{n} selected', setStatus: 'Set status...', followUp: 'Follow up in 3 days', clear: 'Clear', selectAll: 'Select all', delete: 'Delete', confirmDelete: 'Delete {n} customers? This cannot be undone.' },
         data: {
-            menu: 'Data', exportJson: 'Export backup (JSON)', exportCsv: 'Export to Excel (CSV)', importCsv: 'Import customers (CSV / Excel)', importJson: 'Import backup (JSON)', resetDemo: 'Reset to demo data',
+            menu: 'Data', exportJson: 'Export backup (JSON)', exportCsv: 'Export to Excel (CSV)', importCsv: 'Import customers (CSV)', importJson: 'Import backup (JSON)', resetDemo: 'Reset to demo data',
             importOk: 'Imported {n} customers.', importFail: 'This file is not a valid backup.', confirmImport: 'Replace all current data with {n} customers from the file?', confirmReset: 'Replace all current data with the demo data?',
             recovered: 'Some saved customers could not be read. A copy of the original data was kept.', downloadCopy: 'Download copy',
             saveFailed: 'Could not save to this browser. Export a backup to avoid losing changes.',
@@ -398,6 +399,7 @@ export const translations = {
             placeholder: '例如：「您好，我是 Acme 公司採購經理林小美 (amy@acme.com)，我們想汰換目前用 Excel 管理的流程……」',
             extract: 'AI 擷取', extracting: '擷取中...',
         },
+        addMenu: '新增',
         crash: { message: '這個畫面無法顯示，重新載入通常就能解決，你的資料都已儲存。', reload: '重新載入' },
         accessCode: {
             title: '輸入存取碼', help: '這個網站需要存取碼才能使用 AI 與文件讀取，請向網站擁有者索取。這台瀏覽器會記住，之後不用再輸入。',
@@ -433,7 +435,7 @@ export const translations = {
         },
         bulk: { selectOne: '選取 {name}', selected: '已選 {n} 位', setStatus: '變更狀態...', followUp: '3 天後跟進', clear: '取消選取', selectAll: '全選', delete: '刪除', confirmDelete: '確定刪除 {n} 位客戶？此動作無法復原。' },
         data: {
-            menu: '資料', exportJson: '匯出備份 (JSON)', exportCsv: '匯出 Excel (CSV)', importCsv: '匯入客戶 (CSV / Excel)', importJson: '匯入備份 (JSON)', resetDemo: '重設為示範資料',
+            menu: '資料', exportJson: '匯出備份 (JSON)', exportCsv: '匯出 Excel (CSV)', importCsv: '匯入客戶 (CSV)', importJson: '匯入備份 (JSON)', resetDemo: '重設為示範資料',
             importOk: '已匯入 {n} 位客戶。', importFail: '檔案不是有效的備份。', confirmImport: '要以檔案中的 {n} 位客戶取代目前所有資料嗎？', confirmReset: '要以示範資料取代目前所有資料嗎？',
             recovered: '有部分客戶資料無法讀取，原始資料已另外保留一份。', downloadCopy: '下載原始資料',
             saveFailed: '無法儲存到此瀏覽器，請先匯出備份以免遺失資料。',

@@ -146,8 +146,8 @@ const TodayView: React.FC<TodayViewProps> = ({ customers, language, onOpenCustom
                           )}
                         </span>
                       </button>
-                      <div className="flex items-center gap-3 flex-shrink-0 pl-11 lg:pl-0">
-                        {c.dealValue ? <span className="text-sm font-medium tabular-nums flex-shrink-0 hidden md:block lg:min-w-[150px] lg:text-right"><DealAmount customer={c} /></span> : <span className="hidden lg:block lg:min-w-[150px]" />}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 lg:flex-shrink-0 pl-11 lg:pl-0">
+                        {c.dealValue ? <span className="text-sm font-medium tabular-nums flex-shrink-0 mr-auto lg:mr-0 lg:min-w-[150px] lg:text-right"><DealAmount customer={c} /></span> : <span className="hidden lg:block lg:min-w-[150px]" />}
                         {/* Fixed width keeps the amount column aligned whichever actions a row has. */}
                         <div className="flex items-center justify-end gap-1.5 whitespace-nowrap lg:w-[14.5rem]">
                         {c.nextAction ? (

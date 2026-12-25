@@ -79,7 +79,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                 return (
                     <div
                         key={status}
-                        className={`flex-1 min-w-[220px] max-w-[22rem] rounded-lg flex flex-col border border-border ${columnStyles[status].bg}`}
+                        className={`flex-1 min-w-[184px] max-w-[22rem] rounded-lg flex flex-col border border-border ${columnStyles[status].bg}`}
                         onDragOver={(e) => { e.preventDefault(); }}
                         onDrop={handleDrop}
                     >

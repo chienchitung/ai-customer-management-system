@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import React, { useState, useMemo, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Customer, CustomerStatus, Interaction, InteractionType, NextAction } from '../../types';
@@ -75,8 +76,8 @@ export const CustomerDetails: React.FC<{
                 <p className="text-sm text-text-secondary mt-0.5 truncate">
                     {customer.company}
                     {customer.email && <> &middot; <a href={`mailto:${customer.email}`} className="hover:text-primary hover:underline">{customer.email}</a></>}
-                    {customer.dealValue ? <> &middot; <span className="text-text-primary font-medium"><DealAmount customer={customer} equivalent /></span></> : null}
                 </p>
+                {customer.dealValue ? <p className="text-sm font-medium mt-0.5"><DealAmount customer={customer} equivalent /></p> : null}
             </div>
             <div className="flex items-center gap-1">
                 <label className="relative">
@@ -86,12 +87,13 @@ export const CustomerDetails: React.FC<{
                         aria-label={t('filters.status', language)}
                         value={customer.status}
                         onChange={(e) => onUpdateCustomer(customer.id, { status: e.target.value as CustomerStatus })}
-                        className="btn btn-secondary pl-6 pr-2 appearance-none cursor-pointer"
+                        className="btn btn-secondary pl-6 pr-8 appearance-none cursor-pointer"
                     >
                         {Object.values(CustomerStatus).map(status => (
                             <option key={status} value={status}>{translateStatus(status, language)}</option>
                         ))}
                     </select>
+                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none text-text-secondary" aria-hidden="true" />
                 </label>
                 <button onClick={onReadDocument} className="btn btn-ghost btn-icon" title={t('docAgent.button', language)} aria-label={t('docAgent.button', language)}>
                     <DocumentIcon className="w-4 h-4" />

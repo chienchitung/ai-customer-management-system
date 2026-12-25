@@ -10,7 +10,7 @@ import { DocumentAgentModal } from './DocumentAgentModal';
 import { AccessCodeDialog } from './AccessCodeDialog';
 import { useToast } from './Toast';
 import { useConfirm } from './ConfirmDialog';
-import { BottomNav, SettingsMenu, SyncBadge, SettingsSection } from './AppChrome';
+import { AddMenu, BottomNav, SettingsMenu, SyncBadge, SettingsSection } from './AppChrome';
 import { CommandPalette, Sidebar } from './Shell';
 import { ViewListIcon, ViewGridIcon, PlusIcon, ChatbotIcon, PasteIcon, SearchIcon, DocumentIcon } from './icons';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -353,10 +353,12 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
           <button onClick={() => setIsPaletteOpen(true)} className="btn btn-ghost btn-icon md:hidden" aria-label={t('shell.search', language)}>
             <SearchIcon className="w-5 h-5" />
           </button>
-          <button onClick={() => setIsCaptureOpen(true)} className="btn btn-ghost btn-icon hidden sm:inline-flex md:hidden" aria-label={t('capture.button', language)}>
-            <PasteIcon className="w-5 h-5" />
-          </button>
-          <button onClick={() => openAddModal()} className="btn btn-primary" aria-label={t('addNewCustomer', language)} title={`${t('addNewCustomer', language)} (N)`}>
+          <AddMenu language={language} actions={[
+            { label: t('shell.newCustomer', language), icon: <PlusIcon className="w-4 h-4" />, run: openAddModal },
+            { label: t('capture.button', language), icon: <PasteIcon className="w-4 h-4" />, run: () => setIsCaptureOpen(true) },
+            { label: t('docAgent.button', language), icon: <DocumentIcon className="w-4 h-4" />, run: () => setDocAgentFor(null) },
+          ]} />
+          <button onClick={() => openAddModal()} className="btn btn-primary hidden md:inline-flex" aria-label={t('addNewCustomer', language)} title={`${t('addNewCustomer', language)} (N)`}>
             <PlusIcon className="w-4 h-4" /><span className="hidden sm:inline">{t('shell.newCustomer', language)}</span>
           </button>
           <span className="md:hidden"><SettingsMenu {...settingsProps} /></span>
