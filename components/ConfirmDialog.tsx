@@ -5,6 +5,8 @@ import { t } from '../localization';
 // In-app replacement for window.confirm, styled like the rest of the UI.
 
 interface ConfirmOptions {
+  /** Asking whether to throw away unsaved work: clearer labels, and Enter keeps it. */
+  discard?: boolean;
   danger?: boolean;
   confirmLabel?: string;
 }
@@ -36,15 +38,15 @@ export const ConfirmProvider: React.FC<{ language: 'en' | 'zh'; children: React.
       <Modal size="sm" isOpen={!!state} onClose={() => close(false)} title={t('confirm.title', language)}>
         <p className="text-sm text-text-primary whitespace-pre-wrap">{state?.message}</p>
         <div className="flex justify-end gap-2 mt-6">
-          <button onClick={() => close(false)} className="btn btn-secondary">
-            {t('confirm.cancel', language)}
+          <button autoFocus={state?.options.discard} onClick={() => close(false)} className="btn btn-secondary">
+            {t(state?.options.discard ? 'confirm.keepEditing' : 'confirm.cancel', language)}
           </button>
           <button
-            autoFocus
+            autoFocus={!state?.options.discard}
             onClick={() => close(true)}
             className={`btn ${state?.options.danger ? 'btn-danger' : 'btn-primary'}`}
           >
-            {state?.options.confirmLabel ?? t('confirm.ok', language)}
+            {state?.options.confirmLabel ?? (state?.options.discard ? t('confirm.discard', language) : undefined) ?? t('confirm.ok', language)}
           </button>
         </div>
       </Modal>

@@ -86,7 +86,7 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
     }, [isAIAssistantOpen, aiMode]);
     useEffect(() => {
         if (!isAIAssistantOpen || aiMode !== 'drawer') return;
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[role=dialog][aria-modal=true]')) onCloseAIAssistant(); };
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role=dialog][aria-modal=true]')) onCloseAIAssistant(); };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, [isAIAssistantOpen, aiMode, onCloseAIAssistant]);

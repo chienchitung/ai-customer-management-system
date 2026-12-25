@@ -201,7 +201,7 @@ export const SmartCaptureModal: React.FC<{
   };
 
   return (
-    <Modal size="md" isOpen={isOpen} onClose={onClose} title={t('capture.title', language)}>
+    <Modal size="md" isOpen={isOpen} onClose={onClose} confirmClose={text.trim() ? t('modal.discard', language) : undefined} title={t('capture.title', language)}>
       <div className="space-y-3">
         <p className="text-sm text-text-secondary">{t('capture.help', language)}</p>
         {gmail.status.connected && !inbox && (

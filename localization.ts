@@ -50,7 +50,7 @@ export const translations = {
             message: 'Add your first customer, or paste an email and let the form fill itself in.',
             cta: 'Add Your First Customer',
         },
-        modal: {
+        modal: { discard: 'Discard what you have entered?',
             addTitle: 'Add New Customer',
             editTitle: 'Edit Customer',
             primaryInfo: 'Primary Information',
@@ -159,7 +159,7 @@ export const translations = {
         },
         docAgent: {
             button: 'Read a document', title: 'Read a document',
-            help: 'Upload a quote request, quote, purchase order, contract or invoice (PDF or image, up to 3 MB). ComPDF reads it, then AI matches it to a customer and proposes updates for you to confirm.',
+            help: 'Upload a quote request, quote, purchase order, contract or invoice (PDF up to 3 MB, or a photo). ComPDF reads it, then AI matches it to a customer and proposes updates for you to confirm.',
             choose: 'Choose a file', drop: 'or drop it here', pick: 'Choose another file',
             stepRead: 'ComPDF is reading the document', stepAnalyze: 'AI is checking it against your customers', stepDone: 'Done',
             seconds: '{n}s', longHint: 'Long documents take ComPDF 30 to 60 seconds. You can keep this open or cancel.',
@@ -167,6 +167,7 @@ export const translations = {
             type: { quote_request: 'Quote request', quote: 'Quote', purchase_order: 'Purchase order', contract: 'Contract', invoice: 'Invoice', other: 'Document' },
             customer: 'Customer', newCustomer: 'New customer from this document', noCounterparty: 'The document names no customer. Pick the customer to log it under.', match: { email: 'matched by email', ai: 'matched by AI', company: 'matched by company name', none: 'no match found' },
             unsupportedAmount: 'The amount is {amount}. This currency is not supported, so the deal value was left unchanged.',
+            limits: 'PDF up to 3 MB, or photos of any size', discard: 'Close without applying? The document would have to be read again.',
             dates: 'Key dates', watch: 'Check before you act', changes: 'Proposed updates', noChanges: 'Nothing to update. The document will be logged as a note.',
             change: { dealValue: 'Deal value', status: 'Stage', nextAction: 'Next action', painPoints: 'Add pain points', competitors: 'Add competitors' },
             showText: 'Show what ComPDF read', apply: 'Apply and log', createCustomer: 'Create customer', applied: 'Document logged for {name}.',
@@ -177,7 +178,7 @@ export const translations = {
                 compdf_failed: 'ComPDF is not responding. Please try again.',
                 compdf_timeout: 'ComPDF took more than 3 minutes. Try a shorter file or only the pages you need.',
                 unsupported_document: 'Only PDF, PNG, JPG and BMP files are supported.',
-                payload_too_large: 'The file is larger than 3 MB.',
+                payload_too_large: 'The PDF is larger than 3 MB. Try only the pages you need, or a photo of them.',
             },
         },
         closeReason: {
@@ -214,7 +215,7 @@ export const translations = {
         sync: { saving: 'Saving...', saved: 'Saved', error: 'Not saved', retry: 'Retry', loading: 'Loading...', local: 'Saved in this browser' },
         migrate: { found: 'Found {n} customers saved in this browser from before you signed in.', import: 'Upload to my account', dismiss: 'Ignore', done: 'Uploaded {n} customers.' },
         emptyCloud: { demo: 'Load demo data' },
-        confirm: { ok: 'Confirm', cancel: 'Cancel', title: 'Please confirm' },
+        confirm: { keepEditing: 'Keep', discard: 'Discard', ok: 'Confirm', cancel: 'Cancel', title: 'Please confirm' },
         gmail: {
             title: 'Gmail', connect: 'Connect Gmail', connectHint: 'Connect Gmail to see and log emails with this customer and send AI drafts directly.',
             connected: 'Connected as {email}', disconnect: 'Disconnect Gmail', noEmail: 'Add an email address to this customer to see Gmail history.',
@@ -298,7 +299,7 @@ export const translations = {
             message: '新增第一位客戶，或貼上一封郵件，讓系統幫你填好客戶資料。',
             cta: '新增您的第一位客戶',
         },
-        modal: {
+        modal: { discard: '要放棄已經輸入的內容嗎？',
             addTitle: '新增客戶',
             editTitle: '編輯客戶',
             primaryInfo: '主要資訊',
@@ -407,7 +408,7 @@ export const translations = {
         },
         docAgent: {
             button: '讀取文件', title: '讀取文件',
-            help: '上傳詢價單、報價單、採購單、合約或發票（PDF 或圖片，3 MB 以內）。ComPDF 讀出內容後，AI 會對應到客戶並列出建議更新，由你確認後才會套用。',
+            help: '上傳詢價單、報價單、採購單、合約或發票（3 MB 以內的 PDF，或直接用照片）。ComPDF 讀出內容後，AI 會對應到客戶並列出建議更新，由你確認後才會套用。',
             choose: '選擇檔案', drop: '或拖曳到這裡', pick: '換一個檔案',
             stepRead: 'ComPDF 讀取文件中', stepAnalyze: 'AI 比對客戶資料中', stepDone: '完成',
             seconds: '{n} 秒', longHint: '長文件 ComPDF 約需 30 到 60 秒，可以留在這裡等，也可以取消。',
@@ -415,6 +416,7 @@ export const translations = {
             type: { quote_request: '詢價單', quote: '報價單', purchase_order: '採購單', contract: '合約', invoice: '發票', other: '文件' },
             customer: '客戶', newCustomer: '用這份文件新增客戶', noCounterparty: '文件裡沒有客戶資料，請選擇要記到哪位客戶。', match: { email: '依 Email 對應', ai: 'AI 判斷對應', company: '依公司名稱對應', none: '找不到對應客戶' },
             unsupportedAmount: '文件金額為 {amount}，系統不支援這個幣別，所以沒有更新交易金額。',
+            limits: 'PDF（3 MB 以內）或照片（大小不限）', discard: '還沒套用就要關閉嗎？之後需要重新讀取這份文件。',
             dates: '重要日期', watch: '處理前要確認', changes: '建議更新', noChanges: '沒有需要更新的欄位，文件會記成一筆備註。',
             change: { dealValue: '交易金額', status: '階段', nextAction: '下一步', painPoints: '新增痛點', competitors: '新增競爭者' },
             showText: '查看 ComPDF 讀到的內容', apply: '套用並記錄', createCustomer: '建立客戶', applied: '已將文件記到 {name}。',
@@ -425,7 +427,7 @@ export const translations = {
                 compdf_failed: 'ComPDF 沒有回應，請再試一次。',
                 compdf_timeout: 'ComPDF 處理超過 3 分鐘，請換短一點的檔案，或只上傳需要的頁面。',
                 unsupported_document: '只支援 PDF、PNG、JPG、BMP 檔案。',
-                payload_too_large: '檔案超過 3 MB。',
+                payload_too_large: 'PDF 超過 3 MB。請只保留需要的頁面，或改用照片。',
             },
         },
         closeReason: {
@@ -462,7 +464,7 @@ export const translations = {
         sync: { saving: '儲存中...', saved: '已儲存', error: '尚未儲存', retry: '重試', loading: '載入中...', local: '已存在此瀏覽器' },
         migrate: { found: '發現登入前存在此瀏覽器的 {n} 位客戶。', import: '上傳到我的帳號', dismiss: '忽略', done: '已上傳 {n} 位客戶。' },
         emptyCloud: { demo: '載入示範資料' },
-        confirm: { ok: '確定', cancel: '取消', title: '請確認' },
+        confirm: { keepEditing: '先不要關', discard: '放棄', ok: '確定', cancel: '取消', title: '請確認' },
         gmail: {
             title: 'Gmail', connect: '連結 Gmail', connectHint: '連結 Gmail 後，可查看並記錄與此客戶的往來郵件，AI 草稿也能直接寄出。',
             connected: '已連結 {email}', disconnect: '中斷 Gmail 連結', noEmail: '請先為此客戶填寫 Email，才能顯示 Gmail 往來記錄。',
