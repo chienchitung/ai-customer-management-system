@@ -50,7 +50,7 @@ export const DriveBanner: React.FC<{ drive: DriveSync; actions: DriveActions; la
   if (account.fileId && (status === 'network' || status === 'other')) return null;
   const expired = drive.status === 'expired';
   return (
-    <div className="border-b border-border bg-amber-50 dark:bg-amber-500/10 px-4 md:px-6 py-2 flex flex-wrap items-center gap-2 text-sm" role="status">
+    <div className="border-b border-border bg-amber-50 dark:bg-amber-500/10 px-4 md:px-8 py-2 flex flex-wrap items-center gap-2 text-sm" role="status">
       <span className="flex-grow min-w-0">{t(expired ? 'drive.expired' : `drive.problems.${drive.status}`, language)}</span>
       <button onClick={expired ? actions.connect : () => void drive.sync()} disabled={actions.busy} className="btn btn-primary btn-sm">{t(expired ? 'drive.reconnect' : 'sync.retry', language)}</button>
     </div>

@@ -113,6 +113,7 @@ export const translations = {
         interactionTypes: { Email: 'Email', Call: 'Call', Meeting: 'Meeting', Note: 'Note' },
         todayView: {
             title: 'Today',
+            items: '{n} items',
             subtitle: 'Overdue first, then due today. Within a group, larger deals come first.',
             allClear: 'Nothing is due or overdue.',
             overdue: 'Overdue', dueToday: 'Due today', stale: 'Going cold', noNextAction: 'No next action', upcoming: 'Coming up',
@@ -167,7 +168,7 @@ export const translations = {
         meetings: {
             schedule: 'Schedule meeting', edit: 'Meeting', next: 'Meetings', none: 'No meeting planned.', log: 'Record outcome', brief: 'AI briefing', join: 'Join',
             customer: 'Customer', pickCustomer: 'Choose a customer', title: 'Title', defaultTitle: 'Meeting with {company}', date: 'Date', start: 'Start', end: 'End',
-            location: 'Place or video link', locationHint: 'Address, or a https:// link', notes: 'Agenda and notes', save: 'Save', delete: 'Delete meeting', deleted: 'Meeting deleted.', earlier: 'Earlier this month ({n} days)',
+            location: 'Place or video link', locationHint: 'Address, or a https:// link', notes: 'Agenda and notes', save: 'Save', delete: 'Delete meeting', deleted: 'Meeting deleted.',
             needCustomer: 'Choose a customer.', needTitle: 'Enter a title.', badTime: 'Enter a date, and an end after the start.', conflict: 'Overlaps with:',
             outcome: 'What came out of it', saveOutcome: 'Record', keepsNext: 'Leave the next action empty to keep the current one.', outcomeSaved: 'Meeting recorded.',
             today: 'Meetings today', toLog: 'Meetings to record', month: 'Month', week: 'Week', view: 'View', show: 'Show', previous: 'Previous', following: 'Next',
@@ -219,7 +220,7 @@ export const translations = {
             placeholder: 'e.g. price, missing feature, chose competitor X...', save: 'Save', skip: 'Skip',
             presets: { price: 'Price', features: 'Features', competitor: 'Competitor', timing: 'Timing / budget', relationship: 'Relationship' },
         },
-        bulk: { selectOne: 'Select {name}', selected: '{n} selected', setStatus: 'Set status...', followUp: 'Follow up in 3 days', clear: 'Clear', selectAll: 'Select all', delete: 'Delete', confirmDelete: 'Delete {n} customers? This cannot be undone.' },
+        bulk: { select: 'Select', done: 'Done',  selectOne: 'Select {name}', selected: '{n} selected', setStatus: 'Set status...', followUp: 'Follow up in 3 days', clear: 'Clear', selectAll: 'Select all', delete: 'Delete', confirmDelete: 'Delete {n} customers? This cannot be undone.' },
         data: {
             menu: 'Data', exportJson: 'Export backup (JSON)', exportCsv: 'Export to Excel (CSV)', importCsv: 'Import customers (CSV)', importJson: 'Import backup (JSON)', resetDemo: 'Reset to demo data',
             importOk: 'Imported {n} customers.', importFail: 'This file is not a valid backup.', confirmImport: 'Replace all current data with {n} customers from the file?', confirmReset: 'Replace all current data with the demo data?',
@@ -263,6 +264,7 @@ export const translations = {
         dates: { today: 'Today', tomorrow: 'Tomorrow', yesterday: 'Yesterday', inDays: 'in {n} days', daysAgo: '{n} days ago' },
         moveTo: 'Move to...',
 
+        detail: { log: 'Log', meeting: 'Meeting', email: 'Email', background: 'Background' },
         shell: {
             search: 'Search or jump to...', newCustomer: 'New customer', quick: 'Quick actions', pages: 'Pages', customers: 'Customers', actions: 'Actions',
             noResults: 'No results', toggleTheme: 'Toggle dark mode', toggleLanguage: 'Switch language', collapse: 'Collapse sidebar',
@@ -270,7 +272,7 @@ export const translations = {
             overview: 'Overview', activity: 'Activity', recent: 'Recent activity', viewAll: 'View all',
         },
         sort: { label: 'Sort', count: '{n} customers', default: 'Default order', due: 'Next due date', value: 'Deal value (high→low)', lastContact: 'Least recently contacted', name: 'Name' },
-        demo: { banner: 'You are viewing {n} demo customers. Clear them when you are ready to start with your own data.', clear: 'Clear demo data', keep: 'Keep for now', cleared: 'Removed {n} demo customers.', tag: 'Demo' },
+        demo: { banner: 'These {n} customers are examples.', clear: 'Clear', keep: 'Keep for now', cleared: 'Removed {n} demo customers.', tag: 'Demo' },
         interactionEdit: { edit: 'Edit interaction', delete: 'Delete interaction', deleted: 'Interaction deleted.', actions: 'Actions' },
         followUp: { title: 'Logged. What is the next step?', tomorrow: 'Tomorrow', in3: 'In 3 days', nextWeek: 'Next week', in2w: 'In 2 weeks', skip: 'Skip' },
         calendar: { google: 'Add to Google Calendar', icsTitle: 'Download calendar file (Outlook / Apple Calendar)' },
@@ -395,6 +397,7 @@ export const translations = {
         interactionTypes: { Email: '郵件', Call: '電話', Meeting: '會議', Note: '備註' },
         todayView: {
             title: '今日工作台',
+            items: '{n} 項',
             subtitle: '逾期的排最前，再來是今天到期；同一組裡金額大的在前。',
             allClear: '目前沒有到期或逾期的跟進。',
             overdue: '已逾期', dueToday: '今天到期', stale: '客戶變冷', noNextAction: '未設下一步', upcoming: '即將到期',
@@ -449,7 +452,7 @@ export const translations = {
         meetings: {
             schedule: '安排會議', edit: '會議', next: '會議', none: '還沒有安排會議。', log: '記錄結果', brief: 'AI 會前簡報', join: '加入會議',
             customer: '客戶', pickCustomer: '選擇客戶', title: '標題', defaultTitle: '與 {company} 的會議', date: '日期', start: '開始', end: '結束',
-            location: '地點或視訊連結', locationHint: '地址，或 https:// 開頭的連結', notes: '議程與備註', save: '儲存', delete: '刪除會議', deleted: '已刪除會議。', earlier: '本月稍早（{n} 天）',
+            location: '地點或視訊連結', locationHint: '地址，或 https:// 開頭的連結', notes: '議程與備註', save: '儲存', delete: '刪除會議', deleted: '已刪除會議。',
             needCustomer: '請選擇客戶。', needTitle: '請填寫標題。', badTime: '請填寫日期，且結束時間要晚於開始時間。', conflict: '時間重疊：',
             outcome: '會議結果', saveOutcome: '記錄', keepsNext: '下一步留空，就會保留目前的下一步。', outcomeSaved: '已記錄會議結果。',
             today: '今天的會議', toLog: '會議待記錄', month: '月', week: '週', view: '檢視', show: '顯示項目', previous: '上一頁', following: '下一頁',
@@ -501,7 +504,7 @@ export const translations = {
             placeholder: '例如：價格、缺少功能、選擇了競爭對手 X……', save: '儲存', skip: '略過',
             presets: { price: '價格', features: '功能', competitor: '競爭對手', timing: '時機 / 預算', relationship: '關係經營' },
         },
-        bulk: { selectOne: '選取 {name}', selected: '已選 {n} 位', setStatus: '變更狀態...', followUp: '3 天後跟進', clear: '取消選取', selectAll: '全選', delete: '刪除', confirmDelete: '確定刪除 {n} 位客戶？此動作無法復原。' },
+        bulk: { select: '選取', done: '完成',  selectOne: '選取 {name}', selected: '已選 {n} 位', setStatus: '變更狀態...', followUp: '3 天後跟進', clear: '取消選取', selectAll: '全選', delete: '刪除', confirmDelete: '確定刪除 {n} 位客戶？此動作無法復原。' },
         data: {
             menu: '資料', exportJson: '匯出備份 (JSON)', exportCsv: '匯出 Excel (CSV)', importCsv: '匯入客戶 (CSV)', importJson: '匯入備份 (JSON)', resetDemo: '重設為示範資料',
             importOk: '已匯入 {n} 位客戶。', importFail: '檔案不是有效的備份。', confirmImport: '要以檔案中的 {n} 位客戶取代目前所有資料嗎？', confirmReset: '要以示範資料取代目前所有資料嗎？',
@@ -545,6 +548,7 @@ export const translations = {
         dates: { today: '今天', tomorrow: '明天', yesterday: '昨天', inDays: '{n} 天後', daysAgo: '{n} 天前' },
         moveTo: '移動到...',
 
+        detail: { log: '記錄', meeting: '會議', email: '寄信', background: '背景資料' },
         shell: {
             search: '搜尋或跳轉...', newCustomer: '新增客戶', quick: '快速動作', pages: '頁面', customers: '客戶', actions: '動作',
             noResults: '沒有符合的結果', toggleTheme: '切換深色模式', toggleLanguage: '切換語言', collapse: '收合側邊欄',
@@ -552,7 +556,7 @@ export const translations = {
             overview: '概覽', activity: '互動記錄', recent: '最近互動', viewAll: '查看全部',
         },
         sort: { label: '排序', count: '共 {n} 位', default: '預設順序', due: '下一步到期日', value: '交易金額（高→低）', lastContact: '最久未聯絡', name: '名稱' },
-        demo: { banner: '目前包含 {n} 位示範客戶。準備好使用自己的資料時，可一鍵清除。', clear: '清除示範資料', keep: '先保留', cleared: '已移除 {n} 位示範客戶。', tag: '示範' },
+        demo: { banner: '目前顯示 {n} 位示範客戶。', clear: '清除', keep: '先保留', cleared: '已移除 {n} 位示範客戶。', tag: '示範' },
         interactionEdit: { edit: '編輯互動', delete: '刪除互動', deleted: '已刪除互動記錄。', actions: '操作' },
         followUp: { title: '已記錄。下一步要做什麼？', tomorrow: '明天', in3: '3 天後', nextWeek: '下週', in2w: '2 週後', skip: '略過' },
         calendar: { google: '加入 Google 日曆', icsTitle: '下載行事曆檔（Outlook / Apple 行事曆）' },

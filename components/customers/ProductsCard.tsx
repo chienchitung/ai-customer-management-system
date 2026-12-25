@@ -17,10 +17,10 @@ export const ExpiryText: React.FC<{ date: string; language: 'en' | 'zh' }> = ({ 
 export const ProductsCard: React.FC<{ customer: Customer; language: 'en' | 'zh'; onEdit: () => void }> = ({ customer, language, onEdit }) => {
   const currency = customer.dealCurrency || 'USD';
   return (
-    <div className="card p-4">
+    <section className="part">
       <div className="flex items-center justify-between gap-2 mb-2">
         <h3 className="card-title">{t('products.title', language)}</h3>
-        <button onClick={onEdit} className="btn btn-ghost btn-sm">{t(customer.products?.length ? 'products.edit' : 'products.add', language)}</button>
+        <button onClick={onEdit} className="btn btn-ghost btn-sm -mr-2">{t(customer.products?.length ? 'products.edit' : 'products.add', language)}</button>
       </div>
       {!customer.products?.length ? <p className="text-sm text-text-secondary">{t('products.none', language)}</p> : (
         <ul className="divide-y divide-border">
@@ -38,6 +38,6 @@ export const ProductsCard: React.FC<{ customer: Customer; language: 'en' | 'zh';
           })}
         </ul>
       )}
-    </div>
+    </section>
   );
 };

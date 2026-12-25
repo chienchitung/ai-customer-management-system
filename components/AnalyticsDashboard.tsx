@@ -2,14 +2,13 @@ import { CurrencyControls, useCurrency, useSecondAmount } from './Currency';
 import { convertMoney, formatMoney, formatMoneyCompact } from '../lib/currency';
 import React, { useMemo, useState } from 'react';
 import { Customer, CustomerStatus, InteractionType } from '../types';
-import { StatusBadge, STATUS_DOT } from './ui';
+import { StatusBadge, StageMeter } from './ui';
 import { t, translateStatus, translateInteractionType } from '../localization';
 import { computeMetrics } from '../lib/insights';
 import { todayISO } from '../lib/dates';
 import { analyzeClosedDeals } from '../services/geminiService';
 import { MarkdownRenderer } from './Markdown';
 import { aiErrorMessage } from './Dialogs';
-import { SparklesIcon } from './icons';
 
 interface AnalyticsDashboardProps {
     customers: Customer[];
@@ -22,22 +21,22 @@ const pct = (r: number | null) => (r === null ? '—' : `${Math.round(r * 100)}%
 
 // Headline values use proportional figures; tabular-nums is kept for aligned columns only.
 const StatCard: React.FC<{ title: string; value: string | number; fullValue?: string; second?: string; description?: string }> = ({ title, value, fullValue, second, description }) => (
-    <div className="card metric-card px-4 sm:px-5 py-4 min-w-0">
-        <h2 className="text-xs font-medium text-text-secondary">{title}</h2>
-        <p className="text-xl xl:text-2xl font-semibold tracking-tight mt-1 text-text-primary truncate" title={fullValue}>{value}</p>
+    <div className="metric-card min-w-0 lg:border-l lg:border-border lg:pl-6 lg:first:border-l-0 lg:first:pl-0">
+        <h2 className="text-[13px] text-text-secondary">{title}</h2>
+        <p className="text-2xl lg:text-[28px] lg:leading-9 font-semibold mt-0.5 truncate" title={fullValue}>{value}</p>
         {second && <p className="text-sm text-text-secondary tabular-nums truncate">{second}</p>}
-        {description && <p className="text-xs text-text-secondary mt-2">{description}</p>}
+        {description && <p className="hidden sm:block text-[13px] text-text-secondary mt-2">{description}</p>}
     </div>
 );
 
 const Panel: React.FC<{ title: string; children: React.ReactNode; action?: React.ReactNode }> = ({ title, children, action }) => (
-    <div className="card p-5">
-        <div className="flex items-center justify-between mb-4 gap-2 min-h-7">
+    <section className="border-t border-text-primary pt-3 min-w-0">
+        <div className="flex items-center justify-between mb-3 gap-2 min-h-9">
             <h2 className="card-title">{title}</h2>
             {action}
         </div>
         {children}
-    </div>
+    </section>
 );
 
 // Interaction type colors: categorical slots 1-3 in fixed order, notes in the de-emphasis gray.
@@ -83,30 +82,30 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ customers: orig
     };
 
     return (
-        <div className="h-full overflow-y-auto pb-8 -mx-4 md:-mx-6 px-4 md:px-6">
+        <div className="h-full overflow-y-auto pb-10 -mx-4 md:-mx-8 px-4 md:px-8">
           <div className="max-w-6xl mx-auto"><div className="mb-4"><CurrencyControls language={language} />{missing && <p role="alert" className="text-sm text-rose-600">{language === 'zh' ? '部分幣別缺少匯率，暫不顯示金額總計。' : 'Some rates are unavailable. Monetary totals are hidden.'}</p>}</div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 min-[320px]:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-5 lg:gap-6 pt-1">
                 <StatCard title={t('pipelineValue', language)} value={moneyShort(m.pipelineValue)} fullValue={money(m.pipelineValue)} second={secondShort(m.pipelineValue)} description={t('pipelineValueDesc', language)} />
                 <StatCard title={t('dash.weightedForecast', language)} value={moneyShort(m.weightedForecast)} fullValue={money(m.weightedForecast)} second={secondShort(m.weightedForecast)} description={t('dash.weightedForecastDesc', language)} />
                 <StatCard title={t('dash.winRate', language)} value={pct(m.winRate)} description={t('dash.winRateDesc', language)} />
                 <StatCard title={t('dash.wonValue', language)} value={moneyShort(m.wonValue)} fullValue={money(m.wonValue)} second={secondShort(m.wonValue)} description={t('dash.wonValueDesc', language)} />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-9 mt-9">
                 <Panel title={t('salesFunnel', language)}>
                     <div className="space-y-3">
                         {funnel.map(({ status, count, value }) => (
                             <div key={status}>
                                 <div className="flex items-center justify-between text-sm mb-1">
                                     <span className="flex items-center gap-2">
-                                        <span className={`w-1.5 h-1.5 rounded-full ${STATUS_DOT[status]}`} />
+                                        <StageMeter status={status} />
                                         {translateStatus(status, language)}
                                         <span className="text-text-secondary tabular-nums">{count}</span>
                                     </span>
                                     <span className="text-xs text-text-secondary tabular-nums">{money(Math.round(value))}{secondShort(value) && ` · ${secondShort(value)}`}</span>
                                 </div>
-                                <div className="h-1.5 bg-secondary/70 rounded-r-[4px]">
-                                    <div className="h-full rounded-r-[4px] viz-1 transition-all duration-500 ease-out" style={{ width: `${(count / maxCount) * 100}%` }} />
+                                <div className="h-2 bg-secondary">
+                                    <div className="h-full bg-primary transition-all duration-500 ease-out" style={{ width: `${(count / maxCount) * 100}%` }} />
                                 </div>
                             </div>
                         ))}
@@ -133,10 +132,10 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ customers: orig
                 <Panel
                     title={t('dash.activity', language)}
                     action={
-                        <div className="flex rounded-md border border-border p-0.5 text-xs" role="group" aria-label={t('dash.activity', language)}>
+                        <div className="flex rounded-md bg-secondary p-[3px] text-[13px]" role="group" aria-label={t('dash.activity', language)}>
                             {[false, true].map(table => (
                                 <button key={String(table)} type="button" aria-pressed={activityTable === table} onClick={() => setActivityTable(table)}
-                                    className={`px-2 py-0.5 rounded ${activityTable === table ? 'bg-secondary text-text-primary font-medium' : 'text-text-secondary hover:text-text-primary'}`}>
+                                    className={`btn-toggle px-2 py-0.5 rounded ${activityTable === table ? 'bg-surface text-text-primary font-medium shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}>
                                     {t(table ? 'dash.showTable' : 'dash.showChart', language)}
                                 </button>
                             ))}
@@ -227,7 +226,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ customers: orig
                     title={t('dash.closedReasons', language)}
                     action={m.closedReasons.length > 0 && (
                         <button onClick={analyze} disabled={analyzing} className="btn btn-sm btn-secondary">
-                            <SparklesIcon className="w-3.5 h-3.5 text-primary" />{t(analyzing ? 'dash.analyzing' : 'dash.aiAnalyze', language)}
+                            {t(analyzing ? 'dash.analyzing' : 'dash.aiAnalyze', language)}
                         </button>
                     )}
                 >
@@ -246,7 +245,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ customers: orig
                     {insight && <div className="mt-4 p-3 rounded-md bg-secondary/60 border border-border"><MarkdownRenderer content={insight} /></div>}
                 </Panel>
             </div>
-            <details className="group mt-4 rounded-lg border border-border bg-surface text-xs text-text-secondary"><summary className="cursor-pointer select-none list-none flex items-center gap-2 px-4 py-3 text-sm font-medium text-text-primary hover:bg-secondary/50 rounded-lg"><span className="transition-transform group-open:rotate-90 text-text-secondary" aria-hidden="true">▸</span>{language === 'zh' ? '統計範圍與計算方式' : 'Reporting scope and methodology'}</summary><p className="px-4 pb-3 leading-relaxed">{language === 'zh' ? '管線為目前未結案商機；成交率與成交金額涵蓋所有已結案資料，活動趨勢為最近 8 週。金額依選定幣別，以最新參考匯率換算（包括已成交金額，非固定歷史帳務）。加權預測 = 商機金額 × 預設機率（銷售線索 10%、潛在客戶 30%、談判中 60%），是估算而非保證收入。' : 'Pipeline is a current snapshot of open deals. Win rate and won value cover all closed records; activity trends cover the last 8 weeks. Amounts use the selected currency and latest reference rates, including closed deals (not fixed historical accounting). Forecast uses deal value × default probability (Lead 10%, Prospect 30%, Negotiation 60%); it is an estimate, not guaranteed revenue.'}</p></details>
+            <details className="group mt-9 border-t border-border text-[13px] text-text-secondary"><summary className="cursor-pointer select-none list-none flex items-center gap-2 py-3 text-sm font-medium text-text-primary"><span className="transition-transform group-open:rotate-90 text-text-secondary" aria-hidden="true">▸</span>{language === 'zh' ? '統計範圍與計算方式' : 'Reporting scope and methodology'}</summary><p className="pb-3 leading-relaxed max-w-3xl">{language === 'zh' ? '管線為目前未結案商機；成交率與成交金額涵蓋所有已結案資料，活動趨勢為最近 8 週。金額依選定幣別，以最新參考匯率換算（包括已成交金額，非固定歷史帳務）。加權預測 = 商機金額 × 預設機率（銷售線索 10%、潛在客戶 30%、談判中 60%），是估算而非保證收入。' : 'Pipeline is a current snapshot of open deals. Win rate and won value cover all closed records; activity trends cover the last 8 weeks. Amounts use the selected currency and latest reference rates, including closed deals (not fixed historical accounting). Forecast uses deal value × default probability (Lead 10%, Prospect 30%, Negotiation 60%); it is an estimate, not guaranteed revenue.'}</p></details>
           </div>
         </div>
     );

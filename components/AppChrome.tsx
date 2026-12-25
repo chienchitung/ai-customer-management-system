@@ -30,7 +30,7 @@ export const SettingsMenu: React.FC<{
 }> = ({ language, userEmail, onOpenSettings, onShowShortcuts, onSignOut, variant = 'icon' }) => {
   const zh = language === 'zh';
   const name = userEmail?.split('@')[0] || (zh ? '本機模式' : 'Local mode');
-  const identity = userEmail ? <Avatar name={name} size="sm" /> : <span className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center" aria-hidden="true"><Monitor className="w-5 h-5" /></span>;
+  const identity = userEmail ? <Avatar name={name} size="sm" /> : <span className="w-8 h-8 rounded-md bg-secondary flex items-center justify-center" aria-hidden="true"><Monitor className="w-5 h-5" /></span>;
   const entries: [SettingsSection, string][] = [
     ['account', zh ? '帳號資訊' : 'Account'],
     ['preferences', zh ? '外觀與語言' : 'Appearance & language'],
@@ -46,7 +46,7 @@ export const SettingsMenu: React.FC<{
       </button>
     </Menu.Trigger>
     <Menu.Portal>
-      <Menu.Content side={variant === 'account' ? 'right' : 'bottom'} align="end" sideOffset={8} collisionPadding={12} className="z-[100] w-64 max-w-[calc(100vw-24px)] rounded-xl border border-border bg-surface p-1.5 text-text-primary shadow-xl outline-none">
+      <Menu.Content side={variant === 'account' ? 'right' : 'bottom'} align="end" sideOffset={8} collisionPadding={12} className="z-[100] w-64 max-w-[calc(100vw-24px)] rounded-lg border border-border bg-surface p-1.5 text-text-primary shadow-xl outline-none">
         <Menu.Label className="px-2 py-3"><span className="block text-sm font-semibold">{name}</span><span className="block text-xs text-text-secondary truncate">{userEmail || (zh ? '尚未登入雲端帳號' : 'No cloud account signed in')}</span></Menu.Label>
         <Menu.Separator className="h-px bg-border my-1" />
         {entries.map(([section, label]) => <Menu.Item key={section} onSelect={() => onOpenSettings(section)} className="px-3 py-2.5 text-sm rounded-md cursor-pointer outline-none data-[highlighted]:bg-secondary">{label}</Menu.Item>)}
@@ -64,10 +64,10 @@ export const SettingsMenu: React.FC<{
 export const AddMenu: React.FC<{ actions: { label: string; icon: React.ReactNode; run: () => void }[]; language: Language }> = ({ actions, language }) => (
   <Menu.Root>
     <Menu.Trigger asChild>
-      <button className="btn btn-primary md:hidden" aria-label={t('addMenu', language)}><PlusIcon className="w-4 h-4" /></button>
+      <button className="btn btn-primary btn-icon md:hidden" aria-label={t('addMenu', language)}><PlusIcon className="w-5 h-5" /></button>
     </Menu.Trigger>
     <Menu.Portal>
-      <Menu.Content align="end" sideOffset={8} collisionPadding={12} className="z-50 min-w-[12rem] rounded-xl border border-border bg-surface p-1.5 shadow-xl">
+      <Menu.Content align="end" sideOffset={8} collisionPadding={12} className="z-50 min-w-[12rem] rounded-lg border border-border bg-surface p-1.5 shadow-xl">
         {actions.map(a => (
           <Menu.Item key={a.label} onSelect={a.run} className="flex items-center gap-3 px-3 py-3 text-sm rounded-md cursor-pointer outline-none data-[highlighted]:bg-secondary">{a.icon}{a.label}</Menu.Item>
         ))}
@@ -85,18 +85,19 @@ export const BottomNav: React.FC<{
 }> = ({ view, onChange, todayCount, language }) => {
   const items = (['today', 'management', 'calendar', 'dashboard'] as const).map(key => ({ key, label: t(`shell.titles.${key}`, language) }));
   return (
-    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-border flex pb-[env(safe-area-inset-bottom)]" aria-label="Mobile">
+    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-border flex pb-[env(safe-area-inset-bottom)]" aria-label="Mobile">
       {items.map(i => (
         <button
           key={i.key}
           onClick={() => onChange(i.key)}
           aria-current={view === i.key ? 'page' : undefined}
-          className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-xs font-medium relative ${view === i.key ? 'text-primary' : 'text-text-secondary'}`}
+          className={`flex-1 h-14 flex flex-col items-center justify-center gap-1 text-[11px] relative ${view === i.key ? 'text-primary font-semibold' : 'text-text-secondary'}`}
         >
-          <NavIcon view={i.key} className="w-6 h-6" />
+          {view === i.key && <span className="absolute -top-px inset-x-5 h-0.5 bg-primary" aria-hidden="true" />}
+          <NavIcon view={i.key} className="w-[22px] h-[22px]" />
           {i.label}
           {i.key === 'today' && todayCount > 0 && (
-            <span className="absolute top-1 left-1/2 ml-2 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{todayCount}</span>
+            <span className="absolute top-1 left-1/2 ml-2 min-w-[17px] h-[17px] px-1 rounded bg-rose-600 text-white text-[11px] leading-none font-semibold flex items-center justify-center">{todayCount}</span>
           )}
         </button>
       ))}

@@ -4,7 +4,7 @@ import {
   streamText, salesSystemInstruction, suggestNextStep, draftFollowUpEmail,
   MEETING_BRIEF_PROMPT, SUMMARY_PROMPT, ChatTurn, NextStepSuggestion, EmailDraft,
 } from '../services/geminiService';
-import { ChatbotIcon, SendIcon, ClipboardIcon, CheckIcon, CalendarIcon } from './icons';
+import { SendIcon, ClipboardIcon, CheckIcon, CalendarIcon } from './icons';
 import { t } from '../localization';
 import { todayISO } from '../lib/dates';
 import { aiErrorMessage } from './Dialogs';
@@ -256,9 +256,6 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ customer, language, onAddInte
   return (
     <div className="bg-surface flex flex-col h-full">
       <div className="flex items-center gap-3 h-14 px-4 border-b border-border flex-shrink-0">
-        <div className="bg-primary/10 p-1.5 rounded-md">
-          <ChatbotIcon className="w-4 h-4 text-primary" />
-        </div>
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-text-primary">{t('aiAssistant', language)}</h3>
           <p className="text-xs text-text-secondary truncate">{customer.name} · {customer.company}</p>
@@ -268,12 +265,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ customer, language, onAddInte
       <div className="flex-grow p-4 space-y-3 overflow-y-auto" aria-live="polite">
         {messages.map(msg => (
           <div key={msg.id} className={`flex items-start gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            {msg.role === 'model' && (
-              <div className="w-6 h-6 rounded-md bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <ChatbotIcon className="w-3.5 h-3.5 text-primary" />
-              </div>
-            )}
-            <div className={`px-3 py-2 rounded-lg max-w-[88%] min-w-0 break-words ${msg.role === 'user' ? 'bg-primary text-on-primary' : 'bg-secondary text-text-primary'}`}>
+            <div className={`min-w-0 break-words ${msg.role === 'user' ? 'max-w-[88%] px-3 py-2 rounded-md bg-secondary text-text-primary' : 'w-full py-1 text-text-primary'}`}>
               {msg.role === 'user' ? <p className="text-sm whitespace-pre-wrap">{msg.text}</p> : renderModel(msg)}
             </div>
           </div>
@@ -281,7 +273,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ customer, language, onAddInte
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="p-3 bg-surface border-t border-border flex-shrink-0">
+      <div className="p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] bg-surface border-t border-border flex-shrink-0">
         <div className="grid grid-cols-2 gap-1.5 mb-2">
           {Object.values(AISuggestionType).map(type => (
             <button

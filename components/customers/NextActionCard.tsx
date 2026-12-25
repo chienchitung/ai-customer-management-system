@@ -38,11 +38,11 @@ export const NextActionCard: React.FC<{
     const smallBtn = 'btn btn-sm';
 
     return (
-    <div className="card p-4">
-        <div className="flex items-center justify-between mb-2">
+    <section>
+        <div className="flex items-center justify-between min-h-9 mb-1">
             <h3 className="card-title">{t('nextAction', language)}</h3>
             {!editing && (
-                <button onClick={startEdit} className="p-1 rounded text-text-secondary hover:bg-secondary" aria-label={t('nextActionCard.edit', language)} title={t('nextActionCard.edit', language)}>
+                <button onClick={startEdit} className="btn btn-ghost btn-icon -mr-2" aria-label={t('nextActionCard.edit', language)} title={t('nextActionCard.edit', language)}>
                     <PencilIcon className="w-4 h-4" />
                 </button>
             )}
@@ -65,10 +65,9 @@ export const NextActionCard: React.FC<{
             </form>
         ) : action ? (
             <div>
-                <p className="text-sm text-text-primary">{action.description}</p>
+                <p className="text-lg leading-snug font-medium break-words">{action.description}</p>
                 {dueLabel && (
-                    <div className={`flex items-center gap-1.5 mt-1.5 text-xs font-medium ${dueTone}`}>
-                        <CalendarIcon className="w-4 h-4" />
+                    <div className={`flex items-center gap-1.5 mt-1 text-sm font-medium ${dueTone}`}>
                         <span>{dueLabel}</span>
                     </div>
                 )}
@@ -83,7 +82,7 @@ export const NextActionCard: React.FC<{
                             date: action.dueDate,
                         };
                         return (
-                            <span className="inline-flex gap-1 ml-auto">
+                            <span className="inline-flex gap-1 -ml-2 sm:ml-auto">
                                 <a href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer" className={`${smallBtn} btn-ghost`} title={t('calendar.google', language)}>
                                     <CalendarIcon className="w-3.5 h-3.5" />{t('calendar.google', language)}
                                 </a>
@@ -102,6 +101,6 @@ export const NextActionCard: React.FC<{
                 <button onClick={startEdit} className={`${smallBtn} mt-2 btn-primary`}>{t('todayView.setAction', language)}</button>
             </div>
         )}
-    </div>
+    </section>
     );
 };

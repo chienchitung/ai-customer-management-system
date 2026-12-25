@@ -12,11 +12,12 @@ import { MeetingDraft } from './MeetingModal';
 
 const KINDS: CalendarKind[] = ['meeting', 'action', 'expiry'];
 const TONE: Record<CalendarKind, string> = {
-  meeting: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-100',
-  action: 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-100',
-  expiry: 'bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100',
+  meeting: 'bg-primary text-on-primary hover:bg-primary/90',
+  action: 'bg-surface text-text-primary border border-border hover:border-text-secondary',
+  expiry: 'bg-surface text-text-primary border border-dashed border-text-secondary hover:border-solid',
 };
-const DOT: Record<CalendarKind, string> = { meeting: 'bg-emerald-600', action: 'bg-amber-500', expiry: 'bg-violet-500' };
+/** The same three looks as small marks: solid, outlined, dashed. */
+const MARK: Record<CalendarKind, string> = { meeting: 'bg-primary border border-primary', action: 'border border-text-secondary', expiry: 'border border-dashed border-text-secondary' };
 const MAX_IN_CELL = 3;
 
 const CalendarPage: React.FC<{
@@ -49,80 +50,89 @@ const CalendarPage: React.FC<{
 
   const chip = (i: CalendarItem) => (
     <button key={i.key} onClick={() => open(i)} title={describe(i)} aria-label={describe(i)}
-      className={`w-full text-left text-xs px-1.5 py-1 rounded truncate hover:brightness-95 ${TONE[i.kind]} ${i.meeting?.logged ? 'opacity-70 line-through decoration-1' : ''}`}>
+      className={`w-full text-left text-xs px-1.5 py-1 rounded truncate transition-colors ${TONE[i.kind]} ${i.meeting?.logged ? 'opacity-70 line-through decoration-1' : ''}`}>
       {i.time && <span className="font-semibold tabular-nums">{i.time} </span>}{i.kind === 'meeting' ? i.customer.name : i.title}
     </button>
   );
 
   const agendaRow = (i: CalendarItem) => (
     <li key={i.key}>
-      <button onClick={() => open(i)} className="w-full text-left flex items-start gap-3 px-3 py-2.5 hover:bg-secondary/50">
-        <span className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${DOT[i.kind]}`} aria-hidden="true" />
-        <span className="min-w-0 flex-grow">
-          <span className={`block text-sm font-medium break-words ${i.meeting?.logged ? 'text-text-secondary line-through decoration-1' : ''}`}>{i.title}</span>
-          <span className="block text-xs text-text-secondary">{i.meeting ? `${i.meeting.start}–${i.meeting.end}` : t(`meetings.kinds.${i.kind}`, language)} · {i.customer.name} · {i.customer.company}</span>
+      <button onClick={() => open(i)} className="w-full text-left grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 py-3 group">
+        <span className={`text-[13px] leading-5 tabular-nums ${i.meeting ? 'font-medium' : 'text-text-secondary'}`}>{i.meeting ? `${i.meeting.start}–${i.meeting.end}` : t(`meetings.kinds.${i.kind}`, language)}</span>
+        <span className="min-w-0">
+          <span className={`block text-sm font-medium break-words group-hover:underline underline-offset-4 decoration-border ${i.meeting?.logged ? 'text-text-secondary line-through decoration-1' : ''}`}>{i.title}</span>
+          <span className="block text-[13px] text-text-secondary">{i.customer.name} · {i.customer.company}</span>
         </span>
       </button>
     </li>
   );
 
   const dayPanel = (
-    <section className="card overflow-hidden xl:w-80 flex-shrink-0 self-start w-full" aria-label={t('meetings.dayAgenda', language)}>
-      <div className="flex items-center justify-between gap-2 p-3 border-b border-border">
+    <section className="border-t border-text-primary xl:w-72 flex-shrink-0 self-start w-full" aria-label={t('meetings.dayAgenda', language)}>
+      <div className="flex items-center justify-between gap-2 py-2 border-b border-border">
         <h2 className="card-title">{formatDate(selected, language)}{selected === today && ` · ${t('dates.today', language)}`}</h2>
-        <button onClick={() => onOpenMeeting({ date: selected })} className="btn btn-ghost btn-sm text-primary"><PlusIcon className="w-4 h-4" />{t('meetings.schedule', language)}</button>
+        <button onClick={() => onOpenMeeting({ date: selected })} className="btn btn-ghost btn-sm text-primary -mr-2"><PlusIcon className="w-4 h-4" />{t('meetings.schedule', language)}</button>
       </div>
       {byDay.get(selected)?.length ? <ul className="divide-y divide-border">{byDay.get(selected)!.map(agendaRow)}</ul>
-        : <p className="p-3 text-sm text-text-secondary">{t('meetings.emptyDay', language)}</p>}
+        : <p className="py-4 text-sm text-text-secondary">{t('meetings.emptyDay', language)}</p>}
     </section>
   );
 
-  // Phones list the days that have something, instead of a grid too small to read.
-  const monthDays = days.filter(d => d.startsWith(month) && byDay.get(d)?.length);
+  // Phones get a compact month to pick a day from, then the agenda from that day on.
+  const laterDays = days.filter(d => d.startsWith(month) && d > selected && byDay.get(d)?.length);
   const agendaDay = (d: string) => (
-    <section key={d} aria-label={formatDate(d, language)}>
-      <h2 className={`text-xs font-medium mb-1.5 ${d === today ? 'text-primary' : 'text-text-secondary'}`}>{formatDate(d, language)}{d === today && ` · ${t('dates.today', language)}`}</h2>
-      <ul className="card divide-y divide-border overflow-hidden">{byDay.get(d)!.map(agendaRow)}</ul>
+    <section key={d} aria-label={formatDate(d, language)} className="border-t border-text-primary pt-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className={`text-base font-semibold ${d === today ? 'text-primary' : ''}`}>{formatDate(d, language)}{d === today && ` · ${t('dates.today', language)}`}</h2>
+        {d === selected && <button onClick={() => onOpenMeeting({ date: d })} className="btn btn-secondary btn-sm">{t('meetings.schedule', language)}</button>}
+      </div>
+      {byDay.get(d)?.length ? <ul className="divide-y divide-border">{byDay.get(d)!.map(agendaRow)}</ul> : <p className="py-3 text-sm text-text-secondary">{t('meetings.emptyDay', language)}</p>}
     </section>
   );
-  const earlier = today.startsWith(month) ? monthDays.filter(d => d < today) : [];
-  const agenda = monthDays.length ? <>
-    {earlier.length > 0 && (
-      <details>
-        <summary className="text-sm text-text-secondary cursor-pointer py-1">{tf('meetings.earlier', language, { n: earlier.length })}</summary>
-        <div className="space-y-4 mt-2">{earlier.map(agendaDay)}</div>
-      </details>
-    )}
-    {monthDays.slice(earlier.length).map(agendaDay)}
-  </> : <p className="card p-8 text-center text-sm text-text-secondary">{t('meetings.emptyMonth', language)}</p>;
+  const phoneMonth = (
+    <ol className="grid grid-cols-7">
+      {days.map(d => {
+        const kinds = KINDS.filter(k => byDay.get(d)?.some(i => i.kind === k));
+        return (
+          <li key={d}>
+            <button onClick={() => setSelected(d)} aria-pressed={d === selected} aria-current={d === today ? 'date' : undefined} aria-label={`${formatDate(d, language)}, ${tf('meetings.count', language, { n: byDay.get(d)?.length ?? 0 })}`}
+              className={`w-full h-12 rounded-md flex flex-col items-center justify-center gap-1 text-[15px] tabular-nums ${d === selected ? 'bg-text-primary text-surface font-semibold' : d === today ? 'text-primary font-semibold' : d.startsWith(month) ? '' : 'text-text-secondary'}`}>
+              {Number(d.slice(8))}
+              <span className="flex gap-0.5 h-1.5">{kinds.map(k => <span key={k} className={`w-1.5 h-1.5 rounded-[1px] ${d === selected ? 'bg-surface' : MARK[k]}`} />)}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
 
   return (
-    <div className="h-full overflow-y-auto -mx-4 md:-mx-6 px-4 md:px-6">
-      <div className="max-w-7xl mx-auto pb-8 space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => move(-1)} className="btn btn-secondary btn-icon" aria-label={t('meetings.previous', language)}><ChevronLeft className="w-4 h-4" /></button>
-          <button onClick={() => move(1)} className="btn btn-secondary btn-icon" aria-label={t('meetings.following', language)}><ChevronRight className="w-4 h-4" /></button>
-          <button onClick={() => setSelected(today)} className="btn btn-secondary">{t('dates.today', language)}</button>
-          <p className="text-base font-semibold px-1" aria-live="polite">{heading}</p>
-          <span className="flex-grow" />
+    <div className="h-full overflow-y-auto -mx-4 md:-mx-8 px-4 md:px-8">
+      <div className="max-w-7xl mx-auto pb-10 space-y-4">
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-3">
+          <p className="text-xl md:text-2xl font-semibold mr-auto md:mr-3" aria-live="polite">{heading}</p>
+          <button onClick={() => move(-1)} className="btn btn-ghost btn-icon" aria-label={t('meetings.previous', language)}><ChevronLeft className="w-5 h-5" /></button>
+          <button onClick={() => setSelected(today)} className="btn btn-ghost">{t('dates.today', language)}</button>
+          <button onClick={() => move(1)} className="btn btn-ghost btn-icon" aria-label={t('meetings.following', language)}><ChevronRight className="w-5 h-5" /></button>
+          <span className="hidden md:block flex-grow" />
           {!isPhone && (
-            <div role="group" aria-label={t('meetings.view', language)} className="flex rounded-md border border-border p-0.5 text-sm">
+            <div role="group" aria-label={t('meetings.view', language)} className="flex rounded-md bg-secondary p-[3px] text-sm mr-2">
               {(['month', 'week'] as const).map(v => (
-                <button key={v} aria-pressed={view === v} onClick={() => setView(v)} className={`px-3 py-1 rounded ${view === v ? 'bg-secondary text-text-primary font-medium' : 'text-text-secondary hover:text-text-primary'}`}>{t(`meetings.${v}`, language)}</button>
+                <button key={v} aria-pressed={view === v} onClick={() => setView(v)} className={`px-3 h-[30px] rounded ${view === v ? 'bg-surface text-text-primary font-medium shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}>{t(`meetings.${v}`, language)}</button>
               ))}
             </div>
           )}
-          <button onClick={() => onOpenMeeting({ date: selected < today ? today : selected })} className="btn btn-primary"><PlusIcon className="w-4 h-4" />{t('meetings.schedule', language)}</button>
+          <button onClick={() => onOpenMeeting({ date: selected < today ? today : selected })} className="btn btn-primary hidden md:inline-flex">{t('meetings.schedule', language)}</button>
         </div>
-        <div role="group" aria-label={t('meetings.show', language)} className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={t('meetings.show', language)} className="flex flex-wrap gap-x-1 -ml-2">
           {KINDS.map(k => (
             <button key={k} aria-pressed={!hidden.has(k)} onClick={() => setHidden(prev => { const next = new Set(prev); if (!next.delete(k)) next.add(k); return next; })}
-              className={`btn btn-sm btn-secondary ${hidden.has(k) ? 'text-text-secondary line-through' : ''}`}><span className={`w-2 h-2 rounded-full ${hidden.has(k) ? 'border border-current' : DOT[k]}`} />{t(`meetings.kinds.${k}`, language)}</button>
+              className={`btn btn-sm btn-ghost ${hidden.has(k) ? 'line-through' : 'text-text-primary'}`}><span className={`w-2.5 h-2.5 rounded-[2px] ${hidden.has(k) ? 'bg-border' : MARK[k]}`} />{t(`meetings.kinds.${k}`, language)}</button>
           ))}
         </div>
 
-        {isPhone ? <div className="space-y-4">{agenda}</div> : (
-          <div className="flex flex-col xl:flex-row gap-4">
+        {isPhone ? <div className="space-y-5">{phoneMonth}{[selected, ...laterDays].map(agendaDay)}</div> : (
+          <div className="flex flex-col xl:flex-row gap-8">
             <div className="card overflow-hidden flex-grow min-w-0">
               <div className="grid grid-cols-7 border-b border-border text-xs font-medium text-text-secondary" aria-hidden="true">
                 {days.slice(0, 7).map(d => <span key={d} className="px-2 py-1.5 text-center">{new Intl.DateTimeFormat(language === 'zh' ? 'zh-TW' : 'en-US', { weekday: 'short' }).format(new Date(`${d}T00:00`))}</span>)}
@@ -134,7 +144,7 @@ const CalendarPage: React.FC<{
                   return (
                     <li key={d} className={`p-1 space-y-1 min-w-0 ${mode === 'week' ? 'min-h-[22rem]' : 'min-h-[6.75rem]'} ${d === selected ? 'bg-secondary' : 'bg-surface'}`}>
                       <button onClick={() => setSelected(d)} aria-pressed={d === selected} aria-current={d === today ? 'date' : undefined} aria-label={`${formatDate(d, language)}, ${tf('meetings.count', language, { n: items.length })}`}
-                        className={`min-w-[24px] h-6 px-1.5 rounded-full text-xs tabular-nums ${d === today ? 'bg-primary text-on-primary font-semibold' : mode === 'week' || d.startsWith(month) ? 'text-text-primary hover:bg-border' : 'text-text-secondary hover:bg-border'}`}>{Number(d.slice(8))}</button>
+                        className={`min-w-[24px] h-6 px-1.5 rounded text-xs tabular-nums ${d === today ? 'bg-primary text-on-primary font-semibold' : mode === 'week' || d.startsWith(month) ? 'text-text-primary hover:bg-border' : 'text-text-secondary hover:bg-border'}`}>{Number(d.slice(8))}</button>
                       {shown.map(chip)}
                       {shown.length < items.length && <button onClick={() => setSelected(d)} className="block w-full text-left text-xs px-1.5 py-1 rounded text-text-secondary hover:bg-border">{tf('meetings.more', language, { n: items.length - shown.length })}</button>}
                     </li>

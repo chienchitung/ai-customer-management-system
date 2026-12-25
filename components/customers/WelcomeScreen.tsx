@@ -1,6 +1,6 @@
 import React from 'react';
 import { t } from '../../localization';
-import { LightBulbIcon, PasteIcon } from '../icons';
+import { PasteIcon } from '../icons';
 
 export const WelcomeScreen: React.FC<{
     onOpenAddCustomerModal: () => void;
@@ -8,13 +8,10 @@ export const WelcomeScreen: React.FC<{
     onLoadDemo: () => void;
     language: 'en' | 'zh';
 }> = ({ onOpenAddCustomerModal, onOpenCapture, onLoadDemo, language }) => (
-    <div className="h-full flex flex-col items-center justify-center text-center p-8">
-        <div className="p-3 bg-primary/10 rounded-xl mb-5">
-            <LightBulbIcon className="w-7 h-7 text-primary" />
-        </div>
-        <h2 className="text-lg font-semibold text-text-primary">{t('welcome.title', language)}</h2>
-        <p className="mt-2 max-w-md text-sm text-text-secondary">{t('welcome.message', language)}</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+    <div className="h-full max-w-lg mx-auto flex flex-col justify-center py-8">
+        <h2 className="text-[28px] leading-9 font-semibold text-text-primary">{t('welcome.title', language)}</h2>
+        <p className="mt-3 text-[15px] leading-relaxed text-text-secondary">{t('welcome.message', language)}</p>
+        <div className="mt-6 flex flex-wrap gap-2">
             <button onClick={onOpenAddCustomerModal} className="btn btn-primary h-9 px-4">
                 {t('welcome.cta', language)}
             </button>

@@ -38,32 +38,41 @@ export const Sidebar: React.FC<{
       aria-label={collapsed ? t(`shell.titles.${v}`, language) : undefined}
       aria-current={view === v ? 'page' : undefined}
       title={`${t(`shell.titles.${v}`, language)} (${key})`}
-      className={`w-full flex items-center gap-3 h-9 px-3 rounded-lg text-sm transition-all ${
-        view === v ? 'bg-surface text-text-primary font-semibold shadow-sm border border-border' : 'text-text-secondary hover:bg-secondary hover:text-text-primary border border-transparent'
+      className={`w-full flex items-center gap-3 h-9 px-2.5 rounded-md text-sm transition-colors ${collapsed ? 'justify-center' : ''} ${
+        view === v ? 'bg-secondary text-text-primary font-semibold' : 'text-text-secondary hover:bg-secondary/60 hover:text-text-primary'
       }`}
     >
       <NavIcon view={v} />
         {!collapsed && <span className="flex-grow text-left">{t(`shell.titles.${v}`, language)}</span>}
       {!collapsed && count !== undefined && count > 0 && (
-        <span className={`text-xs tabular-nums ${highlight ? 'min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white font-semibold flex items-center justify-center' : 'text-text-secondary'}`}>{count}</span>
+        <span className={`text-xs tabular-nums ${highlight ? 'min-w-[20px] h-5 px-1.5 rounded bg-rose-600 text-white font-semibold flex items-center justify-center' : 'text-text-secondary'}`}>{count}</span>
       )}
     </button>
   );
 
+  const toggleLabel = language === 'zh' ? (collapsed ? '展開側欄' : '收合側欄') : (collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+  const extra = (label: string, icon: React.ReactNode, onClick: () => void, key?: string) => (
+    <button onClick={onClick} title={label} aria-label={collapsed ? label : undefined} className={`w-full flex items-center gap-3 h-9 px-2.5 rounded-md text-sm text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors ${collapsed ? 'justify-center' : ''}`}>
+      {icon}{!collapsed && <span className="flex-grow text-left">{label}</span>}{!collapsed && key && <kbd className="text-xs text-text-secondary">{key}</kbd>}
+    </button>
+  );
+
   return (
-    <aside className={`app-sidebar hidden md:flex ${collapsed ? 'w-[76px]' : 'w-64'} transition-[width] duration-200 flex-shrink-0 flex-col px-3 py-3 gap-4 border-r border-border`} aria-label={t('settings.menu', language)}>
-      <div className="flex items-center gap-3 p-2 text-left">
-        <img src="/pulse-logo.svg" alt="" className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
-        <span className={collapsed ? 'hidden' : 'min-w-0 flex-grow'}><span className="block font-bold text-[15px] tracking-tight text-text-primary">Pulse CRM</span></span>
+    <aside className={`app-sidebar hidden md:flex ${collapsed ? 'w-16' : 'w-56'} transition-[width] duration-200 flex-shrink-0 flex-col px-2.5 py-3 gap-3`} aria-label={t('settings.menu', language)}>
+      <div className={`flex items-center gap-2.5 h-9 flex-shrink-0 [@media(max-height:500px)]:hidden ${collapsed ? 'justify-center' : 'pl-2'}`}>
+        {(!collapsed || !onToggle) && <img src="/pulse-logo.svg" alt="" className="w-7 h-7 flex-shrink-0 rounded-md bg-white p-0.5" aria-hidden="true" />}
+        {!collapsed && <span className="flex-grow font-semibold text-[15px]">Pulse CRM</span>}
+        {onToggle && <button onClick={onToggle} aria-expanded={!collapsed} aria-label={toggleLabel} title={toggleLabel} className="btn btn-ghost btn-icon">{collapsed ? <PanelLeftOpen className="w-[18px] h-[18px]" /> : <PanelLeftClose className="w-[18px] h-[18px]" />}</button>}
       </div>
 
-      {onToggle && <button onClick={onToggle} aria-expanded={!collapsed} aria-label={language === 'zh' ? (collapsed ? '展開側欄' : '收合側欄') : (collapsed ? 'Expand sidebar' : 'Collapse sidebar')} title={language === 'zh' ? (collapsed ? '展開側欄' : '收合側欄') : 'Toggle sidebar'} className={`w-full flex items-center gap-3 h-9 px-3 rounded-lg text-sm text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors ${collapsed ? 'justify-center' : ''}`}>{collapsed ? <PanelLeftOpen className="w-[18px] h-[18px]" /> : <><PanelLeftClose className="w-[18px] h-[18px]" /><span className="flex-grow text-left">{language === 'zh' ? '收合側欄' : 'Collapse sidebar'}</span></>}</button>}
-      <button aria-label={collapsed ? t('shell.search', language) : undefined} title={t('shell.search', language)} onClick={onOpenPalette} className="w-full flex items-center gap-2 h-9 px-3 rounded-lg border border-border bg-surface text-sm text-text-secondary hover:border-text-secondary/40 transition-colors shadow-sm">
-        <SearchIcon className="w-4 h-4" />
+      <button aria-label={collapsed ? t('shell.search', language) : undefined} title={t('shell.search', language)} onClick={onOpenPalette} className={`w-full flex-shrink-0 flex items-center gap-3 h-9 px-2.5 rounded-md bg-surface text-sm text-text-secondary hover:text-text-primary transition-colors ${collapsed ? 'justify-center' : ''}`}>
+        <SearchIcon className="w-[18px] h-[18px]" />
         {!collapsed && <span className="flex-grow min-w-0 truncate text-left">{t('shell.search', language)}</span>}
-        <kbd className={collapsed ? 'hidden' : 'kbd whitespace-nowrap flex-shrink-0'}>{isMac() ? '⌘K' : 'Ctrl K'}</kbd>
+        <kbd className={collapsed ? 'hidden' : 'text-xs whitespace-nowrap flex-shrink-0'}>{isMac() ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
 
+      {/* Scrolls on short screens (a phone on its side), so the account menu below stays in reach. */}
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 -mx-1 px-1">
       <nav className="space-y-0.5" aria-label="Main">
         {item('today', '1', todayCount, true)}
         {item('management', '2', customerCount)}
@@ -71,20 +80,14 @@ export const Sidebar: React.FC<{
         {item('dashboard', '4')}
       </nav>
 
-      <div className="space-y-1 border-t border-border pt-4">
-        <p className={`${collapsed ? 'hidden' : ''} px-3 pb-1 text-xs font-medium text-text-secondary`}>{t('shell.quick', language)}</p>
-        <button onClick={onNewCustomer} className="w-full flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors" aria-label={collapsed ? t('addNewCustomer', language) : undefined}>
-          <PlusIcon className="w-[18px] h-[18px]" />{!collapsed && <><span className="flex-grow text-left">{t('shell.newCustomer', language)}</span><kbd className="kbd">N</kbd></>}
-        </button>
-        <button onClick={onCapture} className="w-full flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors" aria-label={collapsed ? t('capture.button', language) : undefined}>
-          <PasteIcon className="w-[18px] h-[18px]" />{!collapsed && <span className="flex-grow text-left">{t('capture.button', language)}</span>}
-        </button>
-        <button onClick={onReadDocument} className="w-full flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors" aria-label={collapsed ? t('docAgent.button', language) : undefined}>
-          <DocumentIcon className="w-[18px] h-[18px]" />{!collapsed && <span className="flex-grow text-left">{t('docAgent.button', language)}</span>}
-        </button>
+      <div className="space-y-0.5 border-t border-border pt-3">
+        {extra(t('shell.newCustomer', language), <PlusIcon className="w-[18px] h-[18px]" />, onNewCustomer, 'N')}
+        {extra(t('capture.button', language), <PasteIcon className="w-[18px] h-[18px]" />, onCapture)}
+        {extra(t('docAgent.button', language), <DocumentIcon className="w-[18px] h-[18px]" />, onReadDocument)}
+      </div>
       </div>
 
-      <div className="mt-auto">{footer}</div>
+      <div className="flex-shrink-0">{footer}</div>
     </aside>
   );
 };
@@ -168,8 +171,8 @@ export const CommandPalette: React.FC<{
   let index = -1;
 
   return ReactDOM.createPortal(
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-start justify-center pt-[12vh] px-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={t('shortcuts.palette', language)} className="w-full max-w-xl bg-surface border border-border rounded-xl shadow-2xl overflow-hidden animate-fade-in" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center pt-4 sm:pt-[12vh] px-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={t('shortcuts.palette', language)} className="w-full max-w-xl bg-surface border border-border rounded-lg shadow-2xl overflow-hidden animate-fade-in" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-4 border-b border-border">
           <SearchIcon className="w-4 h-4 text-text-secondary" />
           <input
@@ -209,7 +212,7 @@ export const CommandPalette: React.FC<{
                         data-index={i}
                         onMouseMove={() => setActive(i)}
                         onClick={() => run(cmd)}
-                        className={`flex items-center gap-3 px-2 h-9 rounded-md cursor-pointer text-sm ${i === active ? 'bg-secondary text-text-primary' : 'text-text-primary'}`}
+                        className={`flex items-center gap-3 px-2 h-11 sm:h-9 rounded-md cursor-pointer text-sm ${i === active ? 'bg-secondary text-text-primary' : 'text-text-primary'}`}
                       >
                         <span className="text-text-secondary flex-shrink-0">{cmd.icon}</span>
                         <span className="truncate">{cmd.label}</span>
@@ -223,7 +226,7 @@ export const CommandPalette: React.FC<{
             );
           })}
         </ul>
-        <div className="px-4 py-2 border-t border-border text-xs text-text-secondary flex gap-4">
+        <div className="px-4 py-2 border-t border-border text-xs text-text-secondary hidden sm:flex gap-4">
           <span><kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> {language === 'zh' ? '選擇' : 'Navigate'}</span>
           <span><kbd className="kbd">Enter</kbd> {language === 'zh' ? '開啟' : 'Open'}</span>
         </div>

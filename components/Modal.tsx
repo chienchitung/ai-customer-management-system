@@ -27,9 +27,17 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if ((e.key !== 'Escape' && e.key !== 'Tab') || e.defaultPrevented) return;
       const open = document.querySelectorAll('[role=dialog][aria-modal=true]');
       if (open.length && open[open.length - 1] !== dialogRef.current) return;
+      if (e.key === 'Tab') {
+        // Keep the focus inside the dialog.
+        const fields = [...dialogRef.current!.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex="0"]')].filter(el => !el.matches(':disabled') && el.offsetParent);
+        const [first, last] = [fields[0], fields[fields.length - 1]];
+        const inside = dialogRef.current!.contains(document.activeElement);
+        if (!inside || document.activeElement === (e.shiftKey ? first : last)) { e.preventDefault(); (e.shiftKey ? last : first)?.focus(); }
+        return;
+      }
       e.preventDefault(); // one Esc closes one dialog
       void closeRef.current();
     };
@@ -42,7 +50,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
   // Render the modal using a portal to attach it to the body, ensuring it's on top of other content.
   return ReactDOM.createPortal(
     <div
-      className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 sm:p-4"
       onMouseDown={e => { pressedOutside.current = e.target === e.currentTarget; }}
       onClick={() => { if (pressedOutside.current) void requestClose(); }}
     >
@@ -51,16 +59,16 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`bg-surface rounded-xl shadow-2xl w-full ${SIZES[size]} border border-border flex flex-col max-h-[90vh] animate-fade-in`}
+        className={`sheet bg-surface rounded-t-xl sm:rounded-lg shadow-2xl w-full ${SIZES[size]} flex flex-col dialog-height`}
         onClick={e => e.stopPropagation()} // Prevent closing when clicking inside the modal content.
       >
-        <div className="flex justify-between items-center h-14 px-5 border-b border-border flex-shrink-0">
+        <div className="flex justify-between items-center h-14 pl-4 pr-2 sm:px-5 border-b border-border flex-shrink-0">
           <h2 className="text-base font-semibold truncate">{title}</h2>
           <button onClick={() => void requestClose()} aria-label="Close" className="btn btn-ghost btn-icon">
             <CloseIcon className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-5 overflow-y-auto">
+        <div className="p-4 sm:p-5 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-5 overflow-y-auto">
           {children}
         </div>
       </div>

@@ -28,17 +28,17 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div aria-live="polite" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] pointer-events-none">
+      <div aria-live="polite" className="fixed bottom-20 md:bottom-4 inset-x-4 flex justify-center z-[60] pointer-events-none">
         {toast && (
           <div
             key={toast.id}
-            className={`pointer-events-auto animate-fade-in flex items-center gap-4 px-4 py-3 rounded-lg shadow-lg text-sm text-white ${toast.tone === 'error' ? 'bg-rose-600' : 'bg-slate-800 dark:bg-slate-700'}`}
+            className={`pointer-events-auto animate-fade-in flex items-center gap-4 px-4 py-3 rounded-md shadow-lg text-sm text-white ${toast.tone === 'error' ? 'bg-rose-700' : 'bg-[#14261d]'}`}
           >
-            <span>{toast.message}</span>
+            <span className="min-w-0 break-words">{toast.message}</span>
             {toast.onAction && (
               <button
                 onClick={() => { toast.onAction!(); setToast(null); }}
-                className="font-semibold text-sky-300 hover:underline"
+                className="flex-shrink-0 font-semibold text-white underline underline-offset-4 hover:underline"
               >
                 {toast.actionLabel}
               </button>
