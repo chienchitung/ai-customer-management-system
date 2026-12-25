@@ -30,6 +30,8 @@ export default defineConfig(({ mode }) => {
         host: '0.0.0.0',
       },
       plugins: [react(), apiPlugin(env)],
+      // React rarely changes; on its own it stays cached across deployments.
+      build: { rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom', 'react-dom/client'] } } } },
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),
@@ -37,6 +39,7 @@ export default defineConfig(({ mode }) => {
       },
       test: {
         environment: 'node',
+        include: ['tests/**/*.test.ts', 'lib/**/*.test.ts'],
       },
     };
 });

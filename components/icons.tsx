@@ -3,8 +3,6 @@ export {
   List as ViewListIcon,
   Columns3 as ViewGridIcon,
   Plus as PlusIcon,
-  Sun as SunIcon,
-  Moon as MoonIcon,
   Calendar as CalendarIcon,
   Contact as IdentificationIcon,
   Lightbulb as LightBulbIcon,
@@ -14,7 +12,6 @@ export {
   ClipboardPaste as PasteIcon,
   FileText as DocumentIcon,
   Check as CheckIcon,
-  User as UserIcon,
   Pencil as PencilIcon,
   Trash2 as TrashIcon,
   Bot as ChatbotIcon,
@@ -23,6 +20,4 @@ export {
   Send as SendIcon,
   ArrowLeft as ArrowLeftIcon,
   Mic as MicrophoneIcon,
-  Inbox as InboxIcon,
-  Database as DatabaseIcon,
 } from 'lucide-react';
