@@ -5,11 +5,11 @@ import { t } from '../localization';
 import { Avatar, StatusBadge } from './ui';
 import { SearchIcon, PlusIcon, PasteIcon, DocumentIcon } from './icons';
 
-import { CircleCheck, Users, ChartNoAxesColumn, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { CircleCheck, CalendarDays, Users, ChartNoAxesColumn, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 type Language = 'en' | 'zh';
-export type MainView = 'today' | 'management' | 'dashboard';
+export type MainView = 'today' | 'management' | 'calendar' | 'dashboard';
 
-export const NavIcon: React.FC<{ view: MainView; className?: string }> = ({ view, className = 'w-[18px] h-[18px]' }) => { const Icon = { today: CircleCheck, management: Users, dashboard: ChartNoAxesColumn }[view]; return <Icon className={className} aria-hidden="true" />; };
+export const NavIcon: React.FC<{ view: MainView; className?: string }> = ({ view, className = 'w-[18px] h-[18px]' }) => { const Icon = { today: CircleCheck, management: Users, calendar: CalendarDays, dashboard: ChartNoAxesColumn }[view]; return <Icon className={className} aria-hidden="true" />; };
 
 export const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -67,7 +67,8 @@ export const Sidebar: React.FC<{
       <nav className="space-y-0.5" aria-label="Main">
         {item('today', '1', todayCount, true)}
         {item('management', '2', customerCount)}
-        {item('dashboard', '3')}
+        {item('calendar', '3')}
+        {item('dashboard', '4')}
       </nav>
 
       <div className="space-y-1 border-t border-border pt-4">
@@ -122,7 +123,7 @@ export const CommandPalette: React.FC<{
       keywords: `${c.name} ${c.company} ${c.email} ${(c.keyContacts ?? []).map(k => k.name).join(' ')}`.toLowerCase(),
       run: () => onOpenCustomer(c.id),
     })),
-    ...(['today', 'management', 'dashboard'] as MainView[]).map((v, i) => ({
+    ...(['today', 'management', 'calendar', 'dashboard'] as MainView[]).map((v, i) => ({
       id: `p-${v}`, group: 'pages' as const, label: t(`shell.titles.${v}`, language), hint: String(i + 1),
       icon: <NavIcon view={v} className="w-4 h-4" />, keywords: `${v} ${t(`shell.titles.${v}`, language)}`.toLowerCase(),
       run: () => onNavigate(v),

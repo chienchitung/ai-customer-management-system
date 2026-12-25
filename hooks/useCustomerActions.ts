@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Customer, CustomerStatus, Interaction, InteractionType, NextAction } from '../types';
+import { Customer, CustomerStatus, Interaction, InteractionType, Meeting, NextAction } from '../types';
 import { t, tf } from '../localization';
 import { useToast } from '../components/Toast';
 import { generateId } from '../lib/ids';
@@ -102,6 +102,28 @@ export const useCustomerActions = (
     }));
   }, [language, setCustomers]);
 
+  const handleSaveMeeting = useCallback((customerId: string, meeting: Meeting) => {
+    setCustomers(prev => prev.map(c => {
+      const others = (c.meetings ?? []).filter(m => m.id !== meeting.id);
+      if (c.id === customerId) return { ...c, meetings: [...others, meeting] };
+      return others.length === (c.meetings?.length ?? 0) ? c : { ...c, meetings: others }; // moved to another customer
+    }));
+  }, [setCustomers]);
+
+  const handleDeleteMeeting = useCallback((meetingId: string) => {
+    changeWithUndo(customers.map(c => (c.meetings?.some(m => m.id === meetingId) ? { ...c, meetings: c.meetings.filter(m => m.id !== meetingId) } : c)), t('meetings.deleted', language));
+  }, [customers, language, changeWithUndo]);
+
+  /** Records the outcome as an interaction on the meeting's day; an empty next step keeps the current one. */
+  const handleLogMeeting = useCallback((customerId: string, meeting: Meeting, summary: string, next: NextAction | null) => {
+    updateCustomer(customerId, c => withInteractions({
+      ...c,
+      meetings: (c.meetings ?? []).map(m => (m.id === meeting.id ? { ...m, logged: true } : m)),
+      ...(next ? { nextAction: next } : {}),
+    }, [{ id: generateId(), type: InteractionType.MEETING, date: meeting.date, summary: `${meeting.title}: ${summary}` }, ...c.interactions]));
+    toast(t('meetings.outcomeSaved', language));
+  }, [updateCustomer, toast, language]);
+
   const handleMoveCustomer = (draggedId: string, newStatus: CustomerStatus, newIndexInColumn: number) => {
     const dragged = customers.find(c => c.id === draggedId);
     if (!dragged) return;
@@ -127,5 +149,6 @@ export const useCustomerActions = (
   return {
     updateCustomer, handleAddInteraction, handleUpdateInteraction, handleDeleteInteraction, handleUpdateCustomer,
     handleSetNextAction, handleSnooze, completeAction, handleDeleteCustomers, handleBulkUpdate, handleMoveCustomer, changeWithUndo,
+    handleSaveMeeting, handleDeleteMeeting, handleLogMeeting,
   };
 };

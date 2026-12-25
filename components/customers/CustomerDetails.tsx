@@ -1,7 +1,9 @@
+import { MeetingDraft } from '../calendar/MeetingModal';
+import { MeetingsCard } from '../calendar/MeetingsCard';
 import { ChevronDown } from 'lucide-react';
 import React, { useState, useMemo, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { Customer, CustomerStatus, Interaction, InteractionType, NextAction } from '../../types';
+import { Customer, CustomerStatus, Interaction, InteractionType, NextAction, Meeting } from '../../types';
 import { t, translateStatus, translateInteractionType } from '../../localization';
 import { useGmail } from '../../hooks/useGmail';
 import { DealAmount } from '../Currency';
@@ -21,6 +23,8 @@ export const CustomerDetails: React.FC<{
   onUpdateCustomer: (customerId: string, updatedData: Partial<Omit<Customer, 'id'>>) => void;
   onEditCustomer: () => void;
   onReadDocument: () => void;
+  onOpenMeeting: (draft: MeetingDraft) => void;
+  onLogMeeting: (customerId: string, meeting: Meeting) => void;
   onSetNextAction: (customerId: string, action: NextAction | undefined) => void;
   onSnooze: (customerId: string, days: number) => void;
   onCompleteAction: (customerId: string) => void;
@@ -28,7 +32,7 @@ export const CustomerDetails: React.FC<{
   onUpdateInteraction: (customerId: string, interactionId: string, patch: Partial<Omit<Interaction, 'id'>>) => void;
   onDeleteInteraction: (customerId: string, interactionId: string) => void;
   language: 'en' | 'zh';
-}> = ({ customer, onAddInteraction, onUpdateCustomer, onEditCustomer, onReadDocument, onSetNextAction, onSnooze, onCompleteAction, onDelete, onUpdateInteraction, onDeleteInteraction, language }) => {
+}> = ({ customer, onAddInteraction, onUpdateCustomer, onEditCustomer, onReadDocument, onOpenMeeting, onLogMeeting, onSetNextAction, onSnooze, onCompleteAction, onDelete, onUpdateInteraction, onDeleteInteraction, language }) => {
     const [typeFilter, setTypeFilter] = useState<string>('all');
     const [startDateFilter, setStartDateFilter] = useState<string>('');
     const [endDateFilter, setEndDateFilter] = useState<string>('');
@@ -120,8 +124,9 @@ export const CustomerDetails: React.FC<{
                         onSnooze={days => onSnooze(customer.id, days)}
                         onSet={action => onSetNextAction(customer.id, action)}
                     />
-                    <KeyContactsCard contacts={customer.keyContacts} language={language} />
+                    <MeetingsCard customer={customer} language={language} onOpenMeeting={onOpenMeeting} onLogMeeting={onLogMeeting} />
                 </div>
+                <KeyContactsCard contacts={customer.keyContacts} language={language} />
                 <ProductsCard customer={customer} language={language} onEdit={onEditCustomer} />
                 <InteractionLogger customer={customer} onAddInteraction={onAddInteraction} onUpdateCustomer={onUpdateCustomer} onSetNextAction={onSetNextAction} language={language} />
                 <CustomerProfileCard customer={customer} language={language} />

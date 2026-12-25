@@ -1,12 +1,15 @@
+import { MeetingDraft } from './calendar/MeetingModal';
+import { CustomerMeeting, meetingsToLog, upcomingMeetings } from '../lib/meetings';
+import { useNow } from '../hooks/useNow';
 import { ExpiryText } from './customers/ProductsCard';
 import { expiringProducts } from '../lib/products';
 import { DealAmount, useCurrency, useSecondAmount } from './Currency';
 import { convertMoney, formatMoney } from '../lib/currency';
 import React, { useMemo, useState } from 'react';
-import { Customer, NextAction } from '../types';
+import { Customer, NextAction, Meeting } from '../types';
 import { t, tf } from '../localization';
 import { buildWorkList, computeMetrics, TaskKind, WorkItem } from '../lib/insights';
-import { addDays, todayISO } from '../lib/dates';
+import { addDays } from '../lib/dates';
 import { getCachedProactiveSummary, getProactiveSummary } from '../services/geminiService';
 import { Avatar, StatusBadge } from './ui';
 import { formatDate } from '../lib/format';
@@ -18,6 +21,8 @@ type Language = 'en' | 'zh';
 const GROUP_LIMIT = 5;
 
 interface TodayViewProps {
+  onOpenMeeting: (draft: MeetingDraft) => void;
+  onLogMeeting: (customerId: string, meeting: Meeting) => void;
   customers: Customer[];
   language: Language;
   onOpenCustomer: (id: string) => void;
@@ -28,8 +33,10 @@ interface TodayViewProps {
 
 
 
-const TodayView: React.FC<TodayViewProps> = ({ customers, language, onOpenCustomer, onComplete, onSnooze, onSetNextAction }) => {
-  const today = todayISO();
+const TodayView: React.FC<TodayViewProps> = ({ onOpenMeeting, onLogMeeting, customers, language, onOpenCustomer, onComplete, onSnooze, onSetNextAction }) => {
+  const { today, time } = useNow();
+  const meetingsToday = useMemo(() => upcomingMeetings(customers, today, time).filter(m => m.meeting.date === today), [customers, today, time]);
+  const toLog = useMemo(() => meetingsToLog(customers, today, time), [customers, today, time]);
   const fx = useCurrency();
   const second = useSecondAmount();
   const items = useMemo(
@@ -164,6 +171,33 @@ const TodayView: React.FC<TodayViewProps> = ({ customers, language, onOpenCustom
     );
   };
 
+  const meetingSection = (title: string, list: CustomerMeeting[], over = false) => list.length > 0 && (
+    <section aria-label={t(title, language)}>
+      <h2 className="flex items-center gap-2 mb-2 text-xs font-medium text-text-secondary">
+        <span className={`w-1.5 h-1.5 rounded-full ${over ? 'bg-rose-500' : 'bg-emerald-600'}`} />{t(title, language)}<span className="tabular-nums">{list.length}</span>
+      </h2>
+      <ul className="card divide-y divide-border overflow-hidden shadow-sm">
+        {list.map(({ customer: c, meeting: m }) => (
+          <li key={m.id} className="flex flex-col sm:flex-row sm:items-center gap-2 px-4 py-3">
+            <button onClick={() => onOpenMeeting({ customerId: c.id, meeting: m })} className="flex items-start gap-3 flex-grow min-w-0 text-left">
+              <Avatar name={c.name} />
+              <span className="min-w-0">
+                <span className="block text-sm"><span className="font-medium">{m.title}</span> <span className="text-text-secondary">{c.name}</span></span>
+                <span className="block text-xs mt-0.5 text-text-secondary">{over && `${formatDate(m.date, language)} `}<span className="font-medium text-text-primary tabular-nums">{m.start}–{m.end}</span>{m.location && ` · ${m.location}`}</span>
+              </span>
+            </button>
+            <span className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+              {over
+                ? <button onClick={() => onLogMeeting(c.id, m)} className="btn btn-primary btn-sm">{t('meetings.log', language)}</button>
+                : /^https?:\/\//i.test(m.location ?? '') && <a href={m.location} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">{t('meetings.join', language)}</a>}
+              <button onClick={() => onOpenCustomer(c.id)} className="btn btn-ghost btn-sm">{t('todayView.open', language)}</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
   const expirySection = expiring.length > 0 && (
     <section aria-label={t('products.expiring', language)}>
       <h2 className="flex items-center gap-2 mb-2 text-xs font-medium text-text-secondary">
@@ -214,12 +248,12 @@ const TodayView: React.FC<TodayViewProps> = ({ customers, language, onOpenCustom
           {stat(t('todayView.statForecast', language), missing ? '—' : formatMoney(Math.round(metrics.weightedForecast), fx.currency), undefined, missing ? '' : second(metrics.weightedForecast))}
         </div>
 
-        {items.length === 0 && expiring.length === 0 ? (
+        {items.length + expiring.length + meetingsToday.length + toLog.length === 0 ? (
           <div className="card p-12 text-center">
             <CheckIcon className="w-8 h-8 mx-auto text-emerald-500" />
             <p className="mt-3 text-sm text-text-secondary">{t('todayView.allClear', language)}</p>
           </div>
-        ) : <>{GROUPS.slice(0, 2).map(renderGroup)}{expirySection}{GROUPS.slice(2).map(renderGroup)}</>}
+        ) : <>{meetingSection('meetings.today', meetingsToday)}{meetingSection('meetings.toLog', toLog, true)}{GROUPS.slice(0, 2).map(renderGroup)}{expirySection}{GROUPS.slice(2).map(renderGroup)}</>}
       </div>
     </div>
   );

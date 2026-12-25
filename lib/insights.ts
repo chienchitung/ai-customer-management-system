@@ -43,11 +43,12 @@ export const buildWorkList = (
   for (const c of customers.filter(active)) {
     const due = c.nextAction?.dueDate;
     const sinceContact = c.lastContact ? daysBetween(c.lastContact, today) : Infinity;
+    const hasMeeting = c.meetings?.some(m => !m.logged && m.date >= today); // already the next step
     let item: Omit<WorkItem, 'score'> | null = null;
     if (c.nextAction && due && due < today) item = { customer: c, kind: 'overdue', days: daysBetween(due, today) };
     else if (c.nextAction && due === today) item = { customer: c, kind: 'dueToday', days: 0 };
-    else if (isOpen(c) && sinceContact >= STALE_DAYS) item = { customer: c, kind: 'stale', days: sinceContact };
-    else if (!c.nextAction) item = { customer: c, kind: 'noNextAction', days: 0 };
+    else if (isOpen(c) && !hasMeeting && sinceContact >= STALE_DAYS) item = { customer: c, kind: 'stale', days: sinceContact };
+    else if (!c.nextAction && !hasMeeting) item = { customer: c, kind: 'noNextAction', days: 0 };
     else if (due && due <= addDays(today, upcomingWindow)) item = { customer: c, kind: 'upcoming', days: daysBetween(today, due) };
     if (!item) continue;
     // Urgency first, then money at stake (weighted by stage), then how late it is.

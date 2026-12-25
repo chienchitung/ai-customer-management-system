@@ -41,6 +41,18 @@ export interface Product {
     expiresOn?: string; // License, contract or warranty end, 'YYYY-MM-DD'
 }
 
+// A meeting with the customer, in local time.
+export interface Meeting {
+    id: string;
+    title: string;
+    date: string; // 'YYYY-MM-DD'
+    start: string; // 'HH:MM'
+    end: string; // 'HH:MM', same day
+    location?: string; // Address or video link
+    notes?: string;
+    logged?: boolean; // The outcome has been recorded in the interactions
+}
+
 // Interface for the next actionable step.
 export interface NextAction {
     description: string;
@@ -60,6 +72,7 @@ export interface Customer {
   dealValue?: number;
   dealCurrency?: string; // ISO currency; legacy records default to USD
   products?: Product[];
+  meetings?: Meeting[];
   keyContacts?: KeyContact[];
   customerPainPoints?: string[];
   competitors?: string[];

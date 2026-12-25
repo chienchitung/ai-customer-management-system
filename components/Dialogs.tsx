@@ -246,7 +246,8 @@ export const SHORTCUTS: [string, string][] = [
   ['L', 'shortcuts.logFocus'],
   ['1', 'shortcuts.goToday'],
   ['2', 'shortcuts.goManage'],
-  ['3', 'shortcuts.goDashboard'],
+  ['3', 'shortcuts.goCalendar'],
+  ['4', 'shortcuts.goDashboard'],
   ['?', 'shortcuts.help'],
   ['Esc', 'shortcuts.close'],
 ];

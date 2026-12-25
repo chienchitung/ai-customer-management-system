@@ -14,7 +14,7 @@ export interface Prefs {
   language: 'en' | 'zh';
   theme: 'light' | 'dark';
   viewMode: 'list' | 'kanban';
-  mainView: 'today' | 'management' | 'dashboard';
+  mainView: 'today' | 'management' | 'calendar' | 'dashboard';
   isAIAssistantOpen: boolean;
   sidebarCollapsed: boolean;
   dueReminders: boolean;
@@ -104,6 +104,7 @@ const isCustomer = (c: any): c is Customer =>
   (c.dealCurrency === undefined || CURRENCIES.includes(c.dealCurrency)) &&
   (c.dealValue === undefined || (Number.isFinite(c.dealValue) && c.dealValue >= 0)) &&
   (c.products === undefined || Array.isArray(c.products)) &&
+  (c.meetings === undefined || Array.isArray(c.meetings)) &&
   typeof c.id === 'string' && typeof c.name === 'string' && typeof c.company === 'string' &&
   Object.values(CustomerStatus).includes(c.status) && Array.isArray(c.interactions);
 

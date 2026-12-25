@@ -13,6 +13,7 @@ export interface CustomerRow {
   last_contact: string | null;
   next_action: Customer['nextAction'] | null;
   products?: NonNullable<Customer['products']>;
+  meetings?: NonNullable<Customer['meetings']>;
   key_contacts: NonNullable<Customer['keyContacts']>;
   pain_points: string[];
   competitors: string[];
@@ -33,6 +34,7 @@ export const toRow = (c: Customer): CustomerRow => ({
   last_contact: c.lastContact || null,
   next_action: c.nextAction ?? null,
   products: c.products ?? [],
+  meetings: c.meetings ?? [],
   key_contacts: c.keyContacts ?? [],
   pain_points: c.customerPainPoints ?? [],
   competitors: c.competitors ?? [],
@@ -53,6 +55,7 @@ export const fromRow = (r: CustomerRow): Customer => ({
   lastContact: r.last_contact ?? '',
   nextAction: r.next_action ?? undefined,
   products: r.products ?? [],
+  meetings: r.meetings ?? [],
   keyContacts: r.key_contacts ?? [],
   customerPainPoints: r.pain_points ?? [],
   competitors: r.competitors ?? [],

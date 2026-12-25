@@ -6,18 +6,25 @@ import { addDays } from './dates';
 export interface CalendarEvent {
   title: string;
   details: string;
-  /** All-day event date, 'YYYY-MM-DD'. */
+  /** Event date, 'YYYY-MM-DD'. All day unless start and end are given. */
   date: string;
+  start?: Date;
+  end?: Date;
+  location?: string;
+  guest?: string;
 }
 
 const compact = (iso: string) => iso.replace(/-/g, '');
+const utc = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
 export const googleCalendarUrl = (e: CalendarEvent) => {
   const params = new URLSearchParams({
     action: 'TEMPLATE',
     text: e.title,
     details: e.details,
-    dates: `${compact(e.date)}/${compact(addDays(e.date, 1))}`, // all-day: end date is exclusive
+    dates: e.start && e.end ? `${utc(e.start)}/${utc(e.end)}` : `${compact(e.date)}/${compact(addDays(e.date, 1))}`, // all-day: end date is exclusive
+    ...(e.location ? { location: e.location } : {}),
+    ...(e.guest ? { add: e.guest } : {}),
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 };
@@ -26,7 +33,6 @@ export const googleCalendarUrl = (e: CalendarEvent) => {
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
 export const icsFile = (e: CalendarEvent, uid: string, now = new Date()) => {
-  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -34,9 +40,11 @@ export const icsFile = (e: CalendarEvent, uid: string, now = new Date()) => {
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}@pulse-crm`,
-    `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${compact(e.date)}`,
-    `DTEND;VALUE=DATE:${compact(addDays(e.date, 1))}`,
+    `DTSTAMP:${utc(now)}`,
+    ...(e.start && e.end
+      ? [`DTSTART:${utc(e.start)}`, `DTEND:${utc(e.end)}`]
+      : [`DTSTART;VALUE=DATE:${compact(e.date)}`, `DTEND;VALUE=DATE:${compact(addDays(e.date, 1))}`]),
+    ...(e.location ? [`LOCATION:${esc(e.location)}`] : []),
     `SUMMARY:${esc(e.title)}`,
     `DESCRIPTION:${esc(e.details)}`,
     'END:VEVENT',
