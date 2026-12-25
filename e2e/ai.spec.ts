@@ -1,4 +1,4 @@
-import { customer, expect, mockAI, mockComPDF, seed, stored, test } from './helpers';
+import { customer, expect, mockAI, mockComPDF, openView, seed, stored, test } from './helpers';
 
 const pdf = { name: 'po.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') };
 const analysis = {
@@ -59,8 +59,7 @@ test('asks for the access code, retries a wrong one, then remembers it', async (
     return code === 'right' ? r.fulfill({ contentType: 'text/plain; charset=utf-8', body: '關係穩定' })
       : r.fulfill({ status: 401, json: { error: code ? 'access_code_invalid' : 'access_code_required' } });
   });
-  await page.goto('/');
-  await page.keyboard.press('2');
+  await openView(page, 'customers');
   await page.getByRole('button', { name: 'AI 助理' }).click();
   await page.getByRole('button', { name: '總結客戶關係' }).click();
   const field = page.getByRole('textbox', { name: '存取碼' });

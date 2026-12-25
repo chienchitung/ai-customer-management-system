@@ -175,7 +175,7 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
             {/* Customer List Panel (Sidebar on desktop, full view on mobile) */}
             <div className={`
                 ${selectedCustomer ? 'hidden lg:flex' : 'flex'}
-                w-full lg:w-72 2xl:w-80 flex-shrink-0
+                w-full lg:w-72 xl:w-80 flex-shrink-0
                 flex-col lg:border-r border-border
             `}>
                 <div className="p-3 border-b border-border">
@@ -292,17 +292,20 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                         <Avatar name={customer.name} />
                         <div className="flex-grow min-w-0">
                             <div className="flex justify-between items-center gap-2">
-                                <p className="text-sm font-medium text-text-primary truncate">{customer.name}{isDemoCustomer(customer) && <span className="ml-1.5 align-middle text-[10px] font-medium px-1 py-px rounded border border-amber-300 text-amber-800 dark:border-amber-500/40 dark:text-amber-300">{t('demo.tag', language)}</span>}</p>
-                                {customer.dealValue ? <span className="text-xs text-text-secondary tabular-nums"><DealAmount customer={customer} /></span> : null}
-                            </div>
-                            <div className="flex items-center gap-1.5 text-xs text-text-secondary min-w-0">
-                                <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${STATUS_DOT[customer.status]}`} title={translateStatus(customer.status, language)} />
-                                <span className="truncate">{customer.company}</span>
-                                <span className="ml-auto flex-shrink-0 whitespace-nowrap">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                    <p className="text-sm font-medium text-text-primary truncate">{customer.name}</p>
+                                    {isDemoCustomer(customer) && <span className="flex-shrink-0 text-[10px] font-medium px-1 py-px rounded border border-amber-300 text-amber-800 dark:border-amber-500/40 dark:text-amber-300">{t('demo.tag', language)}</span>}
+                                </div>
+                                <span className="flex-shrink-0 whitespace-nowrap text-xs text-text-secondary">
                                     {overdue ? <span className="text-rose-700 dark:text-rose-400 font-medium">{t('todayView.overdue', language)}</span>
                                     : dueToday ? <span className="text-amber-700 dark:text-amber-400 font-medium">{t('todayView.dueToday', language)}</span>
                                     : since !== null ? <span className={stale ? 'text-sky-700 dark:text-sky-400 font-medium' : ''}>{tf('lastContactAgo', language, { n: since })}</span> : null}
                                 </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-xs text-text-secondary min-w-0">
+                                <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${STATUS_DOT[customer.status]}`} title={translateStatus(customer.status, language)} />
+                                <span className="truncate">{customer.company}</span>
+                                {customer.dealValue ? <span className="ml-auto flex-shrink-0 tabular-nums"><DealAmount customer={customer} /></span> : null}
                             </div>
                         </div>
                         </button>

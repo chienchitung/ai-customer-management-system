@@ -1,9 +1,9 @@
 import { CustomerStatus } from '../types';
-import { customer, expect, seed, stored, test } from './helpers';
+import { customer, expect, openView, seed, stored, test } from './helpers';
 
 test('adds a customer that is still there after a reload', async ({ page }) => {
   await seed(page, [customer('a')]);
-  await page.goto('/');
+  await openView(page);
   await page.keyboard.press('n');
   const dialog = page.getByRole('dialog');
   await dialog.locator('[name=name]').fill('林小美');
@@ -16,8 +16,7 @@ test('adds a customer that is still there after a reload', async ({ page }) => {
 
 test('logs an interaction, asks for the next step, and can undo a delete', async ({ page }) => {
   await seed(page, [customer('a')]);
-  await page.goto('/');
-  await page.keyboard.press('2');
+  await openView(page, 'customers');
   await page.locator('#interaction-log-input').fill('談了報價');
   await page.getByRole('button', { name: '記錄互動', exact: true }).click();
   await page.getByRole('group', { name: /下一步/ }).getByRole('button', { name: /明天/ }).click();
@@ -36,8 +35,7 @@ test('logs an interaction, asks for the next step, and can undo a delete', async
 
 test('asks why a deal closed once, and not again when other fields are edited', async ({ page }) => {
   await seed(page, [customer('a')]);
-  await page.goto('/');
-  await page.keyboard.press('2');
+  await openView(page, 'customers');
   await page.getByRole('combobox', { name: '狀態' }).last().selectOption(CustomerStatus.CLOSED_WON);
   const reason = page.getByRole('dialog', { name: /為什麼贏/ });
   await reason.getByRole('button', { name: '價格' }).click();

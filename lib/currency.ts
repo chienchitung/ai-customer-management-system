@@ -34,6 +34,8 @@ export function formatMoneyCompact(amount: number, currency: string) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'code', notation: compact ? 'compact' : 'standard', minimumFractionDigits: 0, maximumFractionDigits: compact ? 1 : 0 }).format(amount);
 }
 
+/** Full amount; cents only when there are any (USD 75,000, USD 75,000.50). */
 export function formatMoney(amount: number, currency: string) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'code', maximumFractionDigits: currency === 'JPY' ? 0 : 2 }).format(amount);
+  const digits = currency === 'JPY' || Number.isInteger(amount) ? 0 : 2;
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'code', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount);
 }
