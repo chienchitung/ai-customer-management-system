@@ -5,6 +5,7 @@ import { useToast } from '../components/Toast';
 import { generateId } from '../lib/ids';
 import { addDays, todayISO } from '../lib/dates';
 import { withStatus } from '../lib/insights';
+import { undoChange } from '../lib/undo';
 
 const isClosed = (s: CustomerStatus) => s === CustomerStatus.CLOSED_WON || s === CustomerStatus.CLOSED_LOST;
 
@@ -78,11 +79,16 @@ export const useCustomerActions = (
     handleSetNextAction(customerId, next ?? undefined);
   };
 
-  const handleDeleteCustomers = useCallback((ids: string[]) => {
-    const snapshot = customers;
-    setCustomers(prev => prev.filter(c => !ids.includes(c.id)));
-    toast(t('deleted', language), { actionLabel: t('undo', language), onAction: () => setCustomers(snapshot) });
+  /** Replaces the list and offers to undo just this change; edits made before pressing Undo stay. */
+  const changeWithUndo = useCallback((after: Customer[], message: string) => {
+    const before = customers;
+    setCustomers(after);
+    toast(message, { actionLabel: t('undo', language), onAction: () => setCustomers(current => undoChange(before, after, current)) });
   }, [customers, language, toast, setCustomers]);
+
+  const handleDeleteCustomers = useCallback((ids: string[]) => {
+    changeWithUndo(customers.filter(c => !ids.includes(c.id)), t('deleted', language));
+  }, [customers, language, changeWithUndo]);
 
   const handleBulkUpdate = useCallback((ids: string[], patch: { status?: CustomerStatus; followUpDays?: number }) => {
     setCustomers(prev => prev.map(c => {
@@ -120,6 +126,6 @@ export const useCustomerActions = (
 
   return {
     updateCustomer, handleAddInteraction, handleUpdateInteraction, handleDeleteInteraction, handleUpdateCustomer,
-    handleSetNextAction, handleSnooze, completeAction, handleDeleteCustomers, handleBulkUpdate, handleMoveCustomer,
+    handleSetNextAction, handleSnooze, completeAction, handleDeleteCustomers, handleBulkUpdate, handleMoveCustomer, changeWithUndo,
   };
 };

@@ -51,6 +51,18 @@ export const savePrefs = (prefs: Prefs) => {
   }
 };
 
+/** The stored text, for noticing writes by another tab. */
+export const readStoredCustomers = (): string | null => {
+  try { return localStorage.getItem(CUSTOMERS_KEY); } catch { return null; }
+};
+
+/** Calls back when another tab saves the customer list. */
+export const onStoredCustomers = (callback: (raw: string) => void) => {
+  const listener = (e: StorageEvent) => { if (e.key === CUSTOMERS_KEY && e.newValue) callback(e.newValue); };
+  window.addEventListener('storage', listener);
+  return () => window.removeEventListener('storage', listener);
+};
+
 const BACKUP_KEY = 'aicms.customers.unreadable.v1';
 let unreadable: string | null = null;
 
@@ -77,9 +89,9 @@ export const loadCustomers = (fallback: Customer[]): Customer[] => {
 };
 
 /** Returns false when the write failed, so the UI can warn the user. */
-export const saveCustomers = (customers: Customer[]): boolean => {
+export const saveCustomers = (json: string): boolean => {
   try {
-    localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers));
+    localStorage.setItem(CUSTOMERS_KEY, json);
     return true;
   } catch {
     return false;
@@ -104,7 +116,7 @@ const repairCurrency = (c: any) => {
   return { ...rest, interactions: [{ id: generateId(), type: InteractionType.NOTE, date, summary: `${dealCurrency} ${dealValue}` }, ...c.interactions] };
 };
 
-const readCustomers = (json: string): { customers: Customer[]; rejected: number } | null => {
+export const readCustomers = (json: string): { customers: Customer[]; rejected: number } | null => {
   try {
     const data = JSON.parse(json);
     const list = Array.isArray(data) ? data : data?.customers;

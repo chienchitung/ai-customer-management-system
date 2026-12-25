@@ -123,7 +123,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
 
   const {
     updateCustomer, handleAddInteraction, handleUpdateInteraction, handleDeleteInteraction, handleUpdateCustomer,
-    handleSetNextAction, handleSnooze, completeAction, handleDeleteCustomers, handleBulkUpdate, handleMoveCustomer,
+    handleSetNextAction, handleSnooze, completeAction, handleDeleteCustomers, handleBulkUpdate, handleMoveCustomer, changeWithUndo,
   } = useCustomerActions(customers, setCustomers, language, setClosePrompt);
 
   // ---------- Customer modal ----------
@@ -192,10 +192,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
     const list = parseCustomers(await file.text());
     if (!list) return toast(t('data.importFail', language), { tone: 'error' });
     if (!(await confirm(tf('data.confirmImport', language, { n: list.length }), { danger: true }))) return;
-    const snapshot = customers;
-    setCustomers(list);
+    changeWithUndo(list, tf('data.importOk', language, { n: list.length }));
     setSelectedCustomerId(null);
-    toast(tf('data.importOk', language, { n: list.length }), { actionLabel: t('undo', language), onAction: () => setCustomers(snapshot) });
   };
 
   // ---------- Navigation & shortcuts ----------
@@ -216,18 +214,14 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
     try { if (hidden) localStorage.setItem(DEMO_BANNER_KEY, '1'); else localStorage.removeItem(DEMO_BANNER_KEY); } catch { /* storage unavailable */ }
   };
   const clearDemo = () => {
-    const snapshot = customers;
-    setCustomers(prev => prev.filter(c => !isDemoCustomer(c)));
+    changeWithUndo(customers.filter(c => !isDemoCustomer(c)), tf('demo.cleared', language, { n: demoCount }));
     setSelectedCustomerId(null);
-    toast(tf('demo.cleared', language, { n: demoCount }), { actionLabel: t('undo', language), onAction: () => setCustomers(snapshot) });
   };
 
   const resetDemo = async () => {
     if (!(await confirm(t('data.confirmReset', language), { danger: true }))) return;
-    const snapshot = customers;
-    setCustomers(createDemoCustomers(language));
+    changeWithUndo(createDemoCustomers(language), t('data.resetDemo', language));
     setSelectedCustomerId(null);
-    toast(t('data.resetDemo', language), { actionLabel: t('undo', language), onAction: () => setCustomers(snapshot) });
   };
 
   const uploadLegacy = () => {
@@ -439,12 +433,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
         existing={customers}
         language={language}
         onImport={imported => {
-          const snapshot = customers;
-          setCustomers(prev => [...imported, ...prev]);
+          changeWithUndo([...imported, ...customers], tf('data.importOk', language, { n: imported.length }));
           setIsImportCsvOpen(false);
           setSettingsSection(null);
           updatePrefs({ mainView: 'management' });
-          toast(tf('data.importOk', language, { n: imported.length }), { actionLabel: t('undo', language), onAction: () => setCustomers(snapshot) });
         }}
       />
       </Suspense></ErrorBoundary>}
@@ -477,10 +469,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({ prefs, updatePrefs, userId
         customerId={docAgentFor}
         language={language}
         onApply={updated => {
-          const snapshot = customers;
-          setCustomers(prev => prev.map(c => (c.id === updated.id ? updated : c)));
+          changeWithUndo(customers.map(c => (c.id === updated.id ? updated : c)), tf('docAgent.applied', language, { name: updated.name }));
           setDocAgentFor(undefined);
-          toast(tf('docAgent.applied', language, { name: updated.name }), { actionLabel: t('undo', language), onAction: () => setCustomers(snapshot) });
           openCustomer(updated.id);
         }}
         onCreateCustomer={(prefill, logText) => {

@@ -206,7 +206,7 @@ export const SendEmailModal: React.FC<{
 
   const input = 'input';
   return (
-    <Modal size="md" isOpen={!!draft} onClose={onClose} title={t('gmail.sendTitle', language)}>
+    <Modal size="md" isOpen={!!draft} onClose={onClose} confirmClose={draft && (body !== draft.body || subject !== draft.subject) ? t('modal.discard', language) : undefined} title={t('gmail.sendTitle', language)}>
       <form onSubmit={send} className="space-y-3">
         <label className="block text-xs font-medium text-text-secondary">{t('gmail.to', language)}
           <input type="email" required value={to} onChange={e => setTo(e.target.value)} className={`${input} mt-1`} />

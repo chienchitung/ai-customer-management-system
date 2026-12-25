@@ -3,7 +3,7 @@ import Modal from './Modal';
 import { t, tf, translateStatus } from '../localization';
 import { Customer, CustomerStatus } from '../types';
 import { ApiError } from '../lib/api';
-import { ACCEPTED_DOCUMENTS, MAX_UPLOAD_BYTES, ParsedDocument, documentContentType, parseDocument } from '../lib/documents';
+import { ACCEPTED_DOCUMENTS, ParsedDocument, parseDocument, prepareDocument } from '../lib/documents';
 import { ChangeKey, DocumentAnalysis, hasCounterparty, applyDocument, documentLogText, matchCustomer, prefillFromDocument, proposeChanges } from '../lib/documentAgent';
 import { readAmount } from '../lib/currency';
 import { analyzeDocument } from '../services/geminiService';
@@ -73,8 +73,6 @@ export const DocumentAgentModal: React.FC<{
 
   const run = async (file: File) => {
     setError(null);
-    if (!documentContentType(file)) return setError(t('docAgent.errors.unsupported_document', language));
-    if (file.size > MAX_UPLOAD_BYTES) return setError(t('docAgent.errors.payload_too_large', language));
     setFileName(file.name);
     setStep('reading');
     setElapsed(0);
@@ -83,7 +81,8 @@ export const DocumentAgentModal: React.FC<{
     abortRef.current = controller;
     let reading = true;
     try {
-      const doc = await parseDocument(file, { signal: controller.signal, onTick: setElapsed });
+      const upload = await prepareDocument(file);
+      const doc = await parseDocument(upload, { signal: controller.signal, onTick: setElapsed });
       reading = false;
       setParsed(doc);
       setStep('analyzing');
@@ -117,7 +116,7 @@ export const DocumentAgentModal: React.FC<{
   const busy = step === 'reading' || step === 'analyzing';
 
   return (
-    <Modal size="md" isOpen={isOpen} onClose={onClose} title={t('docAgent.title', language)}>
+    <Modal size="md" isOpen={isOpen} onClose={onClose} confirmClose={step !== 'pick' ? t('docAgent.discard', language) : undefined} title={t('docAgent.title', language)}>
       <div className="space-y-4">
         {step === 'pick' && (
           <>
@@ -129,7 +128,7 @@ export const DocumentAgentModal: React.FC<{
               className={`rounded-lg border-2 border-dashed px-4 py-8 flex flex-col items-center gap-2 transition-colors ${dragOver ? 'border-primary bg-secondary/60' : 'border-border'}`}
             >
               <button type="button" onClick={() => inputRef.current?.click()} className="btn btn-primary">{t('docAgent.choose', language)}</button>
-              <span className="text-xs text-text-secondary">{t('docAgent.drop', language)} · PDF, PNG, JPG · ≤ 3 MB</span>
+              <span className="text-xs text-text-secondary">{t('docAgent.drop', language)} · {t('docAgent.limits', language)}</span>
               <input ref={inputRef} type="file" accept={ACCEPTED_DOCUMENTS} className="hidden" tabIndex={-1} aria-hidden="true"
                 onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(f); }} />
             </div>

@@ -69,7 +69,8 @@ const getInitialState = (customer: Partial<Customer> | null) => {
 
 
 const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, onSave, customerToEdit, prefill, existing = [], onOpenExisting, language }) => {
-  const [formData, setFormData] = useState(getInitialState(customerToEdit ?? prefill ?? null));
+  const [initial, setInitial] = useState(() => getInitialState(customerToEdit ?? prefill ?? null));
+  const [formData, setFormData] = useState(initial);
   const [error, setError] = useState('');
   const isEditMode = !!customerToEdit;
   const source = customerToEdit ?? prefill;
@@ -78,7 +79,9 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
   useEffect(() => {
     if (isOpen) {
         setError('');
-        setFormData(getInitialState(customerToEdit ?? prefill ?? null));
+        const state = getInitialState(customerToEdit ?? prefill ?? null);
+        setInitial(state);
+        setFormData(state);
     }
   }, [isOpen, customerToEdit, prefill]);
 
@@ -194,7 +197,7 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
 
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={t(isEditMode ? 'modal.editTitle' : 'modal.addTitle', language)}>
+    <Modal isOpen={isOpen} onClose={onClose} confirmClose={formData !== initial || (!isEditMode && prefill?.name) ? t('modal.discard', language) : undefined} title={t(isEditMode ? 'modal.editTitle' : 'modal.addTitle', language)}>
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
         {duplicate && (
           <div role="alert" className="rounded-lg border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 p-3 text-sm space-y-2">
