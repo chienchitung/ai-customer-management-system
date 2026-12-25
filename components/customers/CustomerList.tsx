@@ -97,6 +97,8 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
     useEffect(() => { try { localStorage.setItem(SORT_KEY, sortBy); } catch { /* storage unavailable */ } }, [sortBy]);
     const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
     const [statusFilter, setStatusFilter] = useState('all');
+    const [currencyFilter, setCurrencyFilter] = useState<string[]>([]);
+    const usedCurrencies = [...new Set(customers.filter(c => c.dealValue != null).map(c => c.dealCurrency || 'USD'))].sort();
     const [lastContactStart, setLastContactStart] = useState('');
     const [lastContactEnd, setLastContactEnd] = useState('');
     const fx = useCurrency();
@@ -106,6 +108,7 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
     const handleClearFilters = () => {
         setSearchQuery('');
         setStatusFilter('all');
+        setCurrencyFilter([]);
         setLastContactStart('');
         setLastContactEnd('');
         setDealValueMin('');
@@ -128,6 +131,7 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                 if (statusFilter === 'all') return true;
                 return customer.status === statusFilter;
             })
+            .filter(customer => !currencyFilter.length || (customer.dealValue != null && currencyFilter.includes(customer.dealCurrency || 'USD')))
             .filter(customer => {
                 // Last Contact Date Filter
                 if (!lastContactStart && !lastContactEnd) return true;
@@ -153,7 +157,7 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                 const maxMatch = max === null || value <= max;
                 return minMatch && maxMatch;
             });
-    }, [customers, searchQuery, statusFilter, lastContactStart, lastContactEnd, dealValueMin, dealValueMax, fx.currency, fx.rates]);
+    }, [customers, searchQuery, statusFilter, currencyFilter, lastContactStart, lastContactEnd, dealValueMin, dealValueMax, fx.currency, fx.rates]);
 
     const sortedCustomers = useMemo(() => {
         if (sortBy === 'default') return filteredCustomers;
@@ -238,6 +242,17 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                                 <input type="number" placeholder={t('filters.max', language)} value={dealValueMax} onChange={e => setDealValueMax(e.target.value)} className="input" />
                             </div>
                         </div>
+                        {usedCurrencies.length > 1 && (
+                        <div role="group" aria-label={t('filters.currency', language)}>
+                            <span className="text-xs font-medium text-text-secondary">{t('filters.currency', language)}</span>
+                            <div className="flex flex-wrap gap-1.5 mt-1">
+                                {usedCurrencies.map(c => (
+                                    <button key={c} type="button" aria-pressed={currencyFilter.includes(c)} onClick={() => setCurrencyFilter(prev => (prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c]))}
+                                        className={`btn btn-sm ${currencyFilter.includes(c) ? 'btn-primary' : 'btn-secondary'}`}>{c}</button>
+                                ))}
+                            </div>
+                        </div>
+                        )}
                         <button onClick={handleClearFilters} className="btn btn-ghost btn-sm w-full">{t('filters.clear', language)}</button>
                     </div>
                   )}
@@ -302,10 +317,10 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                                     : since !== null ? <span className={stale ? 'text-sky-700 dark:text-sky-400 font-medium' : ''}>{tf('lastContactAgo', language, { n: since })}</span> : null}
                                 </span>
                             </div>
-                            <div className="flex items-center gap-1.5 text-xs text-text-secondary min-w-0">
-                                <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${STATUS_DOT[customer.status]}`} title={translateStatus(customer.status, language)} />
+                            <div className="flex items-start gap-1.5 text-xs text-text-secondary min-w-0">
+                                <span className={`w-1.5 h-1.5 mt-[5px] rounded-full flex-shrink-0 ${STATUS_DOT[customer.status]}`} title={translateStatus(customer.status, language)} />
                                 <span className="truncate">{customer.company}</span>
-                                {customer.dealValue ? <span className="ml-auto flex-shrink-0 tabular-nums"><DealAmount customer={customer} /></span> : null}
+                                {customer.dealValue ? <span className="ml-auto flex-shrink-0 tabular-nums text-right"><DealAmount customer={customer} /></span> : null}
                             </div>
                         </div>
                         </button>

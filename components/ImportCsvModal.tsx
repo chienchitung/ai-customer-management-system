@@ -11,7 +11,7 @@ const REASONS: Record<RowIssue['reason'], [string, string]> = {
   missingCompany: ['缺少公司', 'Missing company'],
   badEmail: ['Email 格式錯誤', 'Invalid email'],
   badAmount: ['金額無效', 'Invalid amount'],
-  badCurrency: ['不支援的幣別（可用 USD、TWD、EUR、JPY、GBP）', 'Unsupported currency (use USD, TWD, EUR, JPY or GBP)'],
+  badCurrency: ['不支援的幣別', 'Unsupported currency'],
   badDate: ['日期格式錯誤（請用 YYYY-MM-DD）', 'Invalid date (use YYYY-MM-DD)'],
   duplicate: ['已存在的客戶', 'Already exists'],
   duplicateInFile: ['檔案內重複', 'Duplicate in file'],

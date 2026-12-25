@@ -32,6 +32,15 @@ export interface KeyContact {
     title: string;
 }
 
+// A product or service sold to the customer. Prices are in the deal's currency.
+export interface Product {
+    id: string;
+    name: string;
+    quantity?: number;
+    unitPrice?: number;
+    expiresOn?: string; // License, contract or warranty end, 'YYYY-MM-DD'
+}
+
 // Interface for the next actionable step.
 export interface NextAction {
     description: string;
@@ -50,6 +59,7 @@ export interface Customer {
   // Enhanced Customer Intelligence Fields
   dealValue?: number;
   dealCurrency?: string; // ISO currency; legacy records default to USD
+  products?: Product[];
   keyContacts?: KeyContact[];
   customerPainPoints?: string[];
   competitors?: string[];

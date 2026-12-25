@@ -50,12 +50,12 @@ test('asks why a deal closed once, and not again when other fields are edited', 
 });
 
 test('keeps the readable customers, and a copy of the original, when saved data is damaged', async ({ page }) => {
-  await seed(page, [customer('ok'), customer('cny', { dealCurrency: 'CNY', dealValue: 38000 }), { id: 'broken' }]);
+  await seed(page, [customer('ok'), customer('brl', { dealCurrency: 'BRL', dealValue: 38000 }), { id: 'broken' }]);
   await page.goto('/');
   await expect(page.getByText('有部分客戶資料無法讀取')).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: '下載原始資料' }).click();
   expect((await download).suggestedFilename()).toMatch(/^customers-original-/);
   await page.reload();
-  expect((await stored(page)).map(c => c.id)).toEqual(['ok', 'cny']);
+  expect((await stored(page)).map(c => c.id)).toEqual(['ok', 'brl']);
 });

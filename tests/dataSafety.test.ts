@@ -26,15 +26,15 @@ const demo = [make('demo')];
 
 describe('currencies read by AI', () => {
   it('maps common names, and refuses unsupported or ambiguous ones', () => {
-    expect(['nt$', 'NTD', 'usd', '€'].map(normalizeCurrency)).toEqual(['TWD', 'TWD', 'USD', 'EUR']);
-    expect(['CNY', 'HKD', '$', '¥', ''].map(normalizeCurrency)).toEqual([null, null, null, null, null]);
-    expect(readAmount(38000, 'cny')).toEqual({ unsupported: 'CNY 38,000' });
+    expect(['nt$', 'NTD', 'usd', '€', 'RMB', '港幣'].map(normalizeCurrency)).toEqual(['TWD', 'TWD', 'USD', 'EUR', 'CNY', 'HKD']);
+    expect(['BRL', 'INR', '$', '¥', ''].map(normalizeCurrency)).toEqual([null, null, null, null, null]);
+    expect(readAmount(38000, 'brl')).toEqual({ unsupported: 'BRL 38,000' });
     expect(readAmount(5, undefined, 'TWD')).toEqual({ value: 5, currency: 'TWD' });
   });
 
   it('never stores an unsupported currency from a document, and the list survives a reload', () => {
     const c = make('a');
-    const cny = doc({ amount: 38000, currency: 'CNY' });
+    const cny = doc({ amount: 38000, currency: 'BRL' });
     expect(proposeChanges(c, cny, '2026-12-25')).toEqual([]);
     const saved = applyDocument(c, cny, ['dealValue'], 'log', '2026-12-25');
     expect([saved.dealValue, saved.dealCurrency]).toEqual([100, 'TWD']);
@@ -50,10 +50,10 @@ describe('currencies read by AI', () => {
 
 describe('loading saved customers', () => {
   it('repairs a record an older version saved with an unsupported currency, keeping the amount as a note', () => {
-    store.set(KEY, JSON.stringify([make('a', { dealCurrency: 'CNY', dealValue: 38000 }), make('b')]));
+    store.set(KEY, JSON.stringify([make('a', { dealCurrency: 'BRL', dealValue: 38000 }), make('b')]));
     const [a, b] = loadCustomers(demo);
     expect(a.dealValue).toBeUndefined();
-    expect(a.interactions[0].summary).toBe('CNY 38000');
+    expect(a.interactions[0].summary).toBe('BRL 38000');
     expect(b.id).toBe('b');
     expect(takeUnreadableData()).toBeNull();
   });
@@ -73,7 +73,7 @@ describe('loading saved customers', () => {
   });
 
   it('imports an exported backup, but refuses a file with an invalid record', () => {
-    expect(parseCustomers(exportJSON([make('a', { dealCurrency: 'HKD' })]))).toHaveLength(1);
+    expect(parseCustomers(exportJSON([make('a', { dealCurrency: 'INR' })]))).toHaveLength(1);
     expect(parseCustomers(JSON.stringify([make('a'), { id: 'x' }]))).toBeNull();
   });
 });
@@ -86,8 +86,8 @@ describe('CSV', () => {
   });
 
   it('reports an unsupported currency instead of importing it as USD', () => {
-    const r = buildImport('Name,Company,Amount,Currency\nA,X,1000,CNY\nB,Y,1000,NT$\nC,Z,1000,', []);
-    expect(r.issues).toEqual([{ row: 2, reason: 'badCurrency', detail: 'CNY' }]);
+    const r = buildImport('Name,Company,Amount,Currency\nA,X,1000,BRL\nB,Y,1000,NT$\nC,Z,1000,', []);
+    expect(r.issues).toEqual([{ row: 2, reason: 'badCurrency', detail: 'BRL' }]);
     expect(r.customers.map(c => c.dealCurrency)).toEqual(['TWD', 'USD']);
   });
 });

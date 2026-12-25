@@ -30,20 +30,28 @@ export interface WorkItem {
 const KIND_WEIGHT: Record<TaskKind, number> = { overdue: 4, dueToday: 3, stale: 2, noNextAction: 1, upcoming: 0 };
 
 /** Builds today's prioritized work list. Each open customer appears at most once, under its most urgent reason. */
-export const buildWorkList = (customers: Customer[], today: string, upcomingWindow = 7): WorkItem[] => {
+export const buildWorkList = (
+  customers: Customer[], today: string, upcomingWindow = 7,
+  /** Deal value in one common currency, so amounts can be compared. */
+  valueOf: (c: Customer) => number = c => c.dealValue ?? 0,
+): WorkItem[] => {
   const items: WorkItem[] = [];
-  for (const c of customers.filter(isOpen)) {
+  // A won deal has nothing to chase, unless it has a next step due after it was won (e.g. a renewal).
+  // Steps left over from before are ignored.
+  const active = (c: Customer) => isOpen(c) ||
+    (c.status === CustomerStatus.CLOSED_WON && !!c.nextAction?.dueDate && c.nextAction.dueDate >= (c.statusHistory?.at(-1)?.date ?? c.lastContact));
+  for (const c of customers.filter(active)) {
     const due = c.nextAction?.dueDate;
     const sinceContact = c.lastContact ? daysBetween(c.lastContact, today) : Infinity;
     let item: Omit<WorkItem, 'score'> | null = null;
     if (c.nextAction && due && due < today) item = { customer: c, kind: 'overdue', days: daysBetween(due, today) };
     else if (c.nextAction && due === today) item = { customer: c, kind: 'dueToday', days: 0 };
-    else if (sinceContact >= STALE_DAYS) item = { customer: c, kind: 'stale', days: sinceContact };
+    else if (isOpen(c) && sinceContact >= STALE_DAYS) item = { customer: c, kind: 'stale', days: sinceContact };
     else if (!c.nextAction) item = { customer: c, kind: 'noNextAction', days: 0 };
     else if (due && due <= addDays(today, upcomingWindow)) item = { customer: c, kind: 'upcoming', days: daysBetween(today, due) };
     if (!item) continue;
     // Urgency first, then money at stake (weighted by stage), then how late it is.
-    const value = (c.dealValue ?? 0) * STAGE_PROBABILITY[c.status];
+    const value = valueOf(c) * STAGE_PROBABILITY[c.status];
     items.push({ ...item, score: KIND_WEIGHT[item.kind] * 1e9 + value + Math.min(item.days, 365) });
   }
   return items.sort((a, b) => b.score - a.score);

@@ -84,6 +84,7 @@ export const buildCustomerContext = (customer: Customer): string => {
     `Current Status: ${customer.status}`,
     `Last Contact: ${customer.lastContact}`,
     customer.dealValue ? `Estimated Deal Value: ${customer.dealCurrency || 'USD'} ${customer.dealValue.toLocaleString('en-US')}` : null,
+    customer.products?.length ? `Products: ${customer.products.map(p => `${p.name}${p.quantity ? ` x${p.quantity}` : ''}${p.unitPrice !== undefined ? ` at ${customer.dealCurrency || 'USD'} ${p.unitPrice} each` : ''}${p.expiresOn ? ` (expires ${p.expiresOn})` : ''}`).join('; ')}` : null,
     customer.keyContacts?.length ? `Key Contacts: ${customer.keyContacts.map(c => `${c.name} (${c.title})`).join(', ')}` : null,
     customer.customerPainPoints?.length ? `Pain Points: ${customer.customerPainPoints.join('; ')}` : null,
     customer.competitors?.length ? `Known Competitors: ${customer.competitors.join(', ')}` : null,
@@ -337,6 +338,10 @@ export const analyzeDocument = (
         nextActionDueDate: { type: Type.STRING, description: 'YYYY-MM-DD' },
         newPainPoints: { type: Type.ARRAY, items: { type: Type.STRING } },
         newCompetitors: { type: Type.ARRAY, items: { type: Type.STRING } },
+        products: {
+          type: Type.ARRAY, description: 'Products or services being bought, one entry per line item',
+          items: { type: Type.OBJECT, properties: { name: { type: Type.STRING }, quantity: { type: Type.NUMBER }, unitPrice: { type: Type.NUMBER }, expiresOn: { type: Type.STRING, description: 'License, contract or warranty end, YYYY-MM-DD, only if stated' } }, required: ['name'] },
+        },
         watchItems: { type: Type.ARRAY, items: { type: Type.STRING } },
       },
       required: ['documentType', 'title', 'summary', 'counterpartyName', 'counterpartyCompany', 'counterpartyEmail', 'matchedCustomerId'],

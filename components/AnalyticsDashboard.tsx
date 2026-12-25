@@ -1,4 +1,4 @@
-import { CurrencyControls, useCurrency } from './Currency';
+import { CurrencyControls, useCurrency, useSecondAmount } from './Currency';
 import { convertMoney, formatMoney, formatMoneyCompact } from '../lib/currency';
 import React, { useMemo, useState } from 'react';
 import { Customer, CustomerStatus, InteractionType } from '../types';
@@ -21,10 +21,11 @@ const sum = (counts: Record<InteractionType, number>) => Object.values(Interacti
 const pct = (r: number | null) => (r === null ? '—' : `${Math.round(r * 100)}%`);
 
 // Headline values use proportional figures; tabular-nums is kept for aligned columns only.
-const StatCard: React.FC<{ title: string; value: string | number; fullValue?: string; description?: string }> = ({ title, value, fullValue, description }) => (
+const StatCard: React.FC<{ title: string; value: string | number; fullValue?: string; second?: string; description?: string }> = ({ title, value, fullValue, second, description }) => (
     <div className="card metric-card px-4 sm:px-5 py-4 min-w-0">
         <h2 className="text-xs font-medium text-text-secondary">{title}</h2>
         <p className="text-xl xl:text-2xl font-semibold tracking-tight mt-1 text-text-primary truncate" title={fullValue}>{value}</p>
+        {second && <p className="text-sm text-text-secondary tabular-nums truncate">{second}</p>}
         {description && <p className="text-xs text-text-secondary mt-2">{description}</p>}
     </div>
 );
@@ -55,6 +56,8 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ customers: orig
     const customers = useMemo(() => originals.map(c => ({ ...c, dealValue: c.dealValue == null ? undefined : convertMoney(c.dealValue, c.dealCurrency || 'USD', fx.currency, fx.rates) ?? undefined })), [originals, fx.currency, fx.rates]);
     const money = (n: number) => missing ? '—' : formatMoney(n, fx.currency);
     const moneyShort = (n: number) => missing ? '—' : formatMoneyCompact(n, fx.currency);
+    const toSecond = useSecondAmount();
+    const secondShort = (n: number) => (missing ? '' : toSecond(n, formatMoneyCompact));
     const m = useMemo(() => computeMetrics(customers, todayISO()), [customers]);
     const funnel = useMemo(() => Object.values(CustomerStatus).map(status => ({
         status,
@@ -83,10 +86,10 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ customers: orig
         <div className="h-full overflow-y-auto pb-8 -mx-4 md:-mx-6 px-4 md:px-6">
           <div className="max-w-6xl mx-auto"><div className="mb-4"><CurrencyControls language={language} />{missing && <p role="alert" className="text-sm text-rose-600">{language === 'zh' ? '部分幣別缺少匯率，暫不顯示金額總計。' : 'Some rates are unavailable. Monetary totals are hidden.'}</p>}</div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard title={t('pipelineValue', language)} value={moneyShort(m.pipelineValue)} fullValue={money(m.pipelineValue)} description={t('pipelineValueDesc', language)} />
-                <StatCard title={t('dash.weightedForecast', language)} value={moneyShort(m.weightedForecast)} fullValue={money(m.weightedForecast)} description={t('dash.weightedForecastDesc', language)} />
+                <StatCard title={t('pipelineValue', language)} value={moneyShort(m.pipelineValue)} fullValue={money(m.pipelineValue)} second={secondShort(m.pipelineValue)} description={t('pipelineValueDesc', language)} />
+                <StatCard title={t('dash.weightedForecast', language)} value={moneyShort(m.weightedForecast)} fullValue={money(m.weightedForecast)} second={secondShort(m.weightedForecast)} description={t('dash.weightedForecastDesc', language)} />
                 <StatCard title={t('dash.winRate', language)} value={pct(m.winRate)} description={t('dash.winRateDesc', language)} />
-                <StatCard title={t('dash.wonValue', language)} value={moneyShort(m.wonValue)} fullValue={money(m.wonValue)} description={t('dash.wonValueDesc', language)} />
+                <StatCard title={t('dash.wonValue', language)} value={moneyShort(m.wonValue)} fullValue={money(m.wonValue)} second={secondShort(m.wonValue)} description={t('dash.wonValueDesc', language)} />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
@@ -100,7 +103,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ customers: orig
                                         {translateStatus(status, language)}
                                         <span className="text-text-secondary tabular-nums">{count}</span>
                                     </span>
-                                    <span className="text-xs text-text-secondary tabular-nums">{money(value)}</span>
+                                    <span className="text-xs text-text-secondary tabular-nums">{money(Math.round(value))}{secondShort(value) && ` · ${secondShort(value)}`}</span>
                                 </div>
                                 <div className="h-1.5 bg-secondary/70 rounded-r-[4px]">
                                     <div className="h-full rounded-r-[4px] viz-1 transition-all duration-500 ease-out" style={{ width: `${(count / maxCount) * 100}%` }} />

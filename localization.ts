@@ -25,7 +25,7 @@ export const translations = {
             summary: 'Summary',
             sentiment: 'Sentiment',
         },
-        filters: {
+        filters: { currency: 'Deal currency',
             type: 'Filter by type',
             all: 'All Types',
             dateRange: 'Filter by date range',
@@ -157,6 +157,13 @@ export const translations = {
             title: 'Enter the access code', help: 'This site needs an access code before it can use AI and document reading. Ask the site owner for it. This browser will remember it.',
             label: 'Access code', submit: 'Continue', invalid: 'That code is not correct. Please try again.',
         },
+        products: {
+            title: 'Products sold', name: 'Product', quantity: 'Quantity', unitPrice: 'Unit price', expiresOn: 'Expires on',
+            add: 'Add product', edit: 'Edit', none: 'No products yet. Add an expiry date to be reminded before it ends.',
+            useTotal: 'Use {amount} as the deal amount', needName: 'Give every product a name, or remove the empty row.',
+            daysLeft: '{n} days left', expiresToday: 'Expires today', expiredAgo: 'Expired {n} days ago',
+            expiring: 'Products expiring', renew: 'Plan renewal', renewAction: 'Contact {name} about renewing {product}', planned: 'Next action set',
+        },
         docAgent: {
             button: 'Read a document', title: 'Read a document',
             help: 'Upload a quote request, quote, purchase order, contract or invoice (PDF up to 3 MB, or a photo). ComPDF reads it, then AI matches it to a customer and proposes updates for you to confirm.',
@@ -169,7 +176,7 @@ export const translations = {
             unsupportedAmount: 'The amount is {amount}. This currency is not supported, so the deal value was left unchanged.',
             limits: 'PDF up to 3 MB, or photos of any size', discard: 'Close without applying? The document would have to be read again.',
             dates: 'Key dates', watch: 'Check before you act', changes: 'Proposed updates', noChanges: 'Nothing to update. The document will be logged as a note.',
-            change: { dealValue: 'Deal value', status: 'Stage', nextAction: 'Next action', painPoints: 'Add pain points', competitors: 'Add competitors' },
+            change: { dealValue: 'Deal value', status: 'Stage', nextAction: 'Next action', products: 'Add products', painPoints: 'Add pain points', competitors: 'Add competitors' },
             showText: 'Show what ComPDF read', apply: 'Apply and log', createCustomer: 'Create customer', applied: 'Document logged for {name}.',
             errors: {
                 compdf_not_configured: 'Document reading is not set up on this server yet (COMPDF_API_KEY is missing).',
@@ -274,7 +281,7 @@ export const translations = {
             summary: '摘要',
             sentiment: '情緒分析',
         },
-        filters: {
+        filters: { currency: '交易幣別（可複選）',
             type: '按類型篩選',
             all: '所有類型',
             dateRange: '按日期範圍篩選',
@@ -406,6 +413,13 @@ export const translations = {
             title: '輸入存取碼', help: '這個網站需要存取碼才能使用 AI 與文件讀取，請向網站擁有者索取。這台瀏覽器會記住，之後不用再輸入。',
             label: '存取碼', submit: '繼續', invalid: '存取碼不正確，請再試一次。',
         },
+        products: {
+            title: '銷售產品', name: '產品名稱', quantity: '數量', unitPrice: '單價', expiresOn: '到期日',
+            add: '新增產品', edit: '編輯', none: '還沒有產品。填上到期日，到期前就會提醒你。',
+            useTotal: '以 {amount} 作為交易金額', needName: '請填寫產品名稱，或刪除那一列。',
+            daysLeft: '剩 {n} 天', expiresToday: '今天到期', expiredAgo: '已過期 {n} 天',
+            expiring: '產品到期提醒', renew: '安排續約', renewAction: '聯絡 {name} 續約 {product}', planned: '已有下一步',
+        },
         docAgent: {
             button: '讀取文件', title: '讀取文件',
             help: '上傳詢價單、報價單、採購單、合約或發票（3 MB 以內的 PDF，或直接用照片）。ComPDF 讀出內容後，AI 會對應到客戶並列出建議更新，由你確認後才會套用。',
@@ -418,7 +432,7 @@ export const translations = {
             unsupportedAmount: '文件金額為 {amount}，系統不支援這個幣別，所以沒有更新交易金額。',
             limits: 'PDF（3 MB 以內）或照片（大小不限）', discard: '還沒套用就要關閉嗎？之後需要重新讀取這份文件。',
             dates: '重要日期', watch: '處理前要確認', changes: '建議更新', noChanges: '沒有需要更新的欄位，文件會記成一筆備註。',
-            change: { dealValue: '交易金額', status: '階段', nextAction: '下一步', painPoints: '新增痛點', competitors: '新增競爭者' },
+            change: { dealValue: '交易金額', status: '階段', nextAction: '下一步', products: '新增產品', painPoints: '新增痛點', competitors: '新增競爭者' },
             showText: '查看 ComPDF 讀到的內容', apply: '套用並記錄', createCustomer: '建立客戶', applied: '已將文件記到 {name}。',
             errors: {
                 compdf_not_configured: '伺服器尚未設定文件讀取（缺少 COMPDF_API_KEY）。',

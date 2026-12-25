@@ -38,7 +38,7 @@ export const test = base.extend<{ guard: void }>({
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('https://api.frankfurter.dev/**', r => r.fulfill({
-      json: ['TWD', 'EUR', 'JPY', 'GBP'].map((quote, i) => ({ date: '2026-01-01', base: 'USD', quote, rate: [32, 0.9, 150, 0.8][i] })),
+      json: Object.entries({ TWD: 32, EUR: 0.9, JPY: 150, GBP: 0.8, CNY: 7, HKD: 7.8, KRW: 1300, SGD: 1.3, AUD: 1.5, CAD: 1.4, CHF: 0.9, THB: 34, VND: 26000, MYR: 4 }).map(([quote, rate]) => ({ date: '2026-01-01', base: 'USD', quote, rate })),
     }));
     await use();
     expect(errors).toEqual([]);
