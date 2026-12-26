@@ -31,7 +31,11 @@ export default defineConfig(({ mode }) => {
       },
       plugins: [react(), apiPlugin(env)],
       // React rarely changes; on its own it stays cached across deployments.
-      build: { rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom', 'react-dom/client'] } } } },
+      build: {
+        // Font pieces stay separate files, so a browser downloads only the characters it shows.
+        assetsInlineLimit: file => (file.endsWith('.woff2') ? false : undefined),
+        rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom', 'react-dom/client'] } } },
+      },
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),

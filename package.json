@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@fontsource-variable/noto-sans-tc": "^6.0.0",
     "@google/genai": "^1.23.0",
     "@supabase/supabase-js": "^2.117.2",
     "lucide-react": "^1.48.0",

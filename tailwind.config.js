@@ -5,7 +5,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"IBM Plex Sans Variable"', '"PingFang TC"', '"Noto Sans TC"', '"Microsoft JhengHei"', 'system-ui', 'sans-serif'],
+        sans: ['"IBM Plex Sans Variable"', '"Noto Sans TC Variable"', '"PingFang TC"', '"Microsoft JhengHei"', 'system-ui', 'sans-serif'],
       },
       colors: {
         sidebar: 'rgb(var(--color-sidebar) / <alpha-value>)',
