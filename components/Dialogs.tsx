@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Modal from './Modal';
+import { PasteIcon } from './icons';
 import { t, tf } from '../localization';
 import { readAmount } from '../lib/currency';
 import { Customer, CustomerStatus, InteractionType, NextAction } from '../types';
@@ -150,6 +151,7 @@ export const SmartCaptureModal: React.FC<{
   const gmail = useGmail();
   const [inbox, setInbox] = useState<GmailMessage[] | null>(null);
   const [inboxLoading, setInboxLoading] = useState(false);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => { if (isOpen) { setText(''); setError(null); setInbox(null); } }, [isOpen]);
 
@@ -163,6 +165,13 @@ export const SmartCaptureModal: React.FC<{
     } finally {
       setInboxLoading(false);
     }
+  };
+
+  const canPaste = !!navigator.clipboard?.readText;
+  const paste = async () => {
+    setError(null);
+    try { setText(await navigator.clipboard.readText()); } catch { setError(t('capture.pasteFailed', language)); }
+    boxRef.current?.focus();
   };
 
   const pick = async (m: GmailMessage) => {
@@ -221,8 +230,11 @@ export const SmartCaptureModal: React.FC<{
             ))}
           </ul>
         )}
-        <textarea autoFocus value={text} onChange={e => setText(e.target.value)} rows={8} className={inputClass} placeholder={t('capture.placeholder', language)}
-          onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && text.trim() && !loading) extract(); }} />
+        <div className="paste-box">
+          <textarea ref={boxRef} autoFocus value={text} onChange={e => setText(e.target.value)} rows={9} aria-label={t('capture.label', language)} placeholder={t('capture.placeholder', language)}
+            onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && text.trim() && !loading) extract(); }} />
+          {!text && canPaste && <button type="button" onClick={paste} className="btn btn-secondary"><PasteIcon className="w-4 h-4" />{t('capture.paste', language)}</button>}
+        </div>
         {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={secondaryBtn}>{t('modal.cancel', language)}</button>

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ArrowLeft, Moon, Languages, Download, CircleHelp } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Customer, CustomerStatus, InteractionType, Meeting } from '../types';
 import CustomerDashboard from './CustomerDashboard';
 import { WelcomeScreen } from './customers/WelcomeScreen';
@@ -11,7 +11,8 @@ import { AccessCodeDialog } from './AccessCodeDialog';
 import { useToast } from './Toast';
 import { useConfirm } from './ConfirmDialog';
 import { AddMenu, BottomNav, SettingsMenu, SyncBadge, SettingsSection } from './AppChrome';
-import { CommandPalette, Sidebar } from './Shell';
+import { CustomerSearch } from './CustomerSearch';
+import { Sidebar } from './Shell';
 import { ViewListIcon, ViewGridIcon, PlusIcon, PasteIcon, SearchIcon, DocumentIcon, CalendarIcon } from './icons';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useDueReminders } from '../hooks/useDueReminders';
@@ -115,7 +116,7 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
   const [closePrompt, setClosePrompt] = useState<{ id: string; status: CustomerStatus } | null>(null);
   const [completeId, setCompleteId] = useState<string | null>(null);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
-  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isImportCsvOpen, setIsImportCsvOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -233,6 +234,11 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
     updatePrefs({ mainView: 'management', viewMode: 'list' });
   }, [updatePrefs]);
 
+  // A card opened from the board shows the customer page, with a way back to the board.
+  const [boardCustomerId, setBoardCustomerId] = useState<string | null>(null);
+  const openFromBoard = (id: string) => { setBoardCustomerId(id); openCustomer(id); };
+  const backToBoard = () => { setBoardCustomerId(null); updatePrefs({ viewMode: 'kanban' }); };
+
   const loadDemo = () => { dismissDemoBanner(false); setCustomers(prev => [...createDemoCustomers(language), ...prev]); };
 
   // Demo customers are clearly marked and can be removed in one step, keeping the user's own data.
@@ -270,13 +276,13 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
     { label: t('data.resetDemo', language), onClick: resetDemo, danger: true },
   ];
 
-  const anyModalOpen = isCustomerModalOpen || isCaptureOpen || docAgentFor !== undefined || !!meetingDraft || !!outcomeFor || !!closePrompt || !!completeId || isShortcutsOpen || isPaletteOpen || isImportCsvOpen;
+  const anyModalOpen = isCustomerModalOpen || isCaptureOpen || docAgentFor !== undefined || !!meetingDraft || !!outcomeFor || !!closePrompt || !!completeId || isShortcutsOpen || isSearchOpen || isImportCsvOpen;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setIsPaletteOpen(open => !open);
+        setIsSearchOpen(open => !open);
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey || anyModalOpen || isTypingTarget(e.target)) return;
@@ -298,19 +304,6 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
 
   const outcomeCustomer = outcomeFor ? customers.find(c => c.id === outcomeFor.customerId) : undefined;
   const closeTarget = closePrompt ? customers.find(c => c.id === closePrompt.id) ?? null : null;
-  const toggleTheme = () => updatePrefs({ theme: document.documentElement.classList.contains('dark') ? 'light' : 'dark' });
-  const toggleLanguage = () => updatePrefs({ language: language === 'en' ? 'zh' : 'en' });
-
-  const paletteActions = [
-    { id: 'a-new', label: t('shell.newCustomer', language), hint: 'N', icon: <PlusIcon className="w-4 h-4" />, run: openAddModal },
-    { id: 'a-capture', label: t('capture.button', language), icon: <PasteIcon className="w-4 h-4" />, run: () => setIsCaptureOpen(true) },
-    { id: 'a-document', label: t('docAgent.button', language), icon: <DocumentIcon className="w-4 h-4" />, run: () => setDocAgentFor(null) },
-    { id: 'a-meeting', label: t('meetings.schedule', language), icon: <CalendarIcon className="w-4 h-4" />, run: () => setMeetingDraft({}) },
-    { id: 'a-theme', label: t('shell.toggleTheme', language), icon: <Moon className="w-4 h-4" />, run: toggleTheme },
-    { id: 'a-lang', label: t('shell.toggleLanguage', language), icon: <Languages className="w-4 h-4" />, run: toggleLanguage },
-    ...dataItems.filter(d => !d.danger).map((d, i) => ({ id: `a-data-${i}`, label: d.label, icon: <Download className="w-4 h-4" />, run: d.onClick })),
-    { id: 'a-help', label: t('shortcuts.title', language), hint: '?', icon: <CircleHelp className="w-4 h-4" />, run: () => setIsShortcutsOpen(true) },
-  ];
 
   const settingsProps = {
     language, userEmail: userEmail ?? drive.account?.email ?? null, userName: drive.account?.name, userPhoto: drive.account?.photo, driveLink: drive.account?.link,
@@ -322,6 +315,8 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
   const pageTitle = settingsSection ? (language === 'zh' ? '設定' : 'Settings') : t(`shell.titles.${mainView}`, language);
   // Below 1024px a customer covers the list; the way back is in the page header.
   const showBack = mainView === 'management' && !settingsSection && !!selectedCustomer && (viewMode === 'list' || isPhone);
+  const showBoardBack = showBack && !isPhone && viewMode === 'list' && boardCustomerId === selectedCustomerId;
+  const showBoard = mainView === 'management' && !settingsSection && viewMode === 'kanban' && !isPhone;
 
   const viewToggle = (
     <div className="hidden sm:flex items-center h-9 p-[3px] gap-0.5 rounded-md bg-secondary">
@@ -353,7 +348,7 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
         todayCount={todayCount}
         customerCount={customers.length}
         language={language}
-        onOpenPalette={() => setIsPaletteOpen(true)}
+        onOpenSearch={() => setIsSearchOpen(true)}
         onNewCustomer={openAddModal}
         onCapture={() => setIsCaptureOpen(true)}
         onReadDocument={() => setDocAgentFor(null)}
@@ -367,13 +362,14 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
 
       <div className="flex-grow min-w-0 flex flex-col bg-background overflow-hidden">
         <header className="h-14 md:h-16 flex-shrink-0 border-b border-border bg-surface pl-4 pr-2 md:px-8 flex items-center gap-1 sm:gap-2">
-          {showBack && <button onClick={() => setSelectedCustomerId(null)} className="lg:hidden btn btn-ghost btn-icon -ml-3" aria-label={t('allCustomers', language)}><ArrowLeft className="w-5 h-5" /></button>}
+          {showBoardBack ? <button onClick={backToBoard} className="btn btn-ghost -ml-3 flex-shrink-0"><ArrowLeft className="w-4 h-4" />{t('backToBoard', language)}</button>
+            : showBack && <button onClick={() => setSelectedCustomerId(null)} className="lg:hidden btn btn-ghost btn-icon -ml-3" aria-label={t('allCustomers', language)}><ArrowLeft className="w-5 h-5" /></button>}
           <h1 className="flex-grow min-w-0 text-lg md:text-xl font-semibold truncate">{pageTitle}</h1>
           <span className="hidden sm:inline md:hidden"><SyncBadge status={store.status} drive={drive.account ? drive.status : undefined} onRetry={store.retry} language={language} /></span>
           {/* The dashboard and settings show the full controls, with the rate details. */}
           {(mainView === 'today' || mainView === 'management') && !settingsSection && <div className={`hidden mr-1 ${showBack ? 'lg:block' : 'md:block'}`}><CurrencyMenu language={language} /></div>}
           {mainView === 'management' && !settingsSection && viewToggle}
-          {mainView === 'management' && !settingsSection && (
+          {mainView === 'management' && !settingsSection && !showBoard && (
             <button
               onClick={() => setAiOpen(!aiOpen)}
               aria-pressed={aiOpen}
@@ -383,7 +379,7 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
               {t('aiAssistant', language)}
             </button>
           )}
-          <button onClick={() => setIsPaletteOpen(true)} className="btn btn-ghost btn-icon md:hidden" aria-label={t('shell.search', language)}>
+          <button onClick={() => setIsSearchOpen(true)} className="btn btn-ghost btn-icon md:hidden" aria-label={t('shell.search', language)}>
             <SearchIcon className="w-5 h-5" />
           </button>
           <AddMenu language={language} actions={[
@@ -439,6 +435,7 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
                 customers={customers}
                 selectedCustomer={selectedCustomer}
                 onSelectCustomer={setSelectedCustomerId}
+                onOpenFromBoard={openFromBoard}
                 onAddInteraction={handleAddInteraction}
                 onUpdateInteraction={handleUpdateInteraction}
                 onDeleteInteraction={handleDeleteInteraction}
@@ -487,14 +484,12 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
         }}
       />
       </Suspense></ErrorBoundary>}
-      {isPaletteOpen && <CommandPalette
-        isOpen
-        onClose={() => setIsPaletteOpen(false)}
+      {isSearchOpen && <CustomerSearch
         customers={customers}
         language={language}
+        onClose={() => setIsSearchOpen(false)}
         onOpenCustomer={openCustomer}
-        onNavigate={v => { setSettingsSection(null); updatePrefs({ mainView: v }); }}
-        actions={paletteActions}
+        onCreate={name => { openAddModal(); setPrefill({ name }); }}
       />}
 
       <AddCustomerModal

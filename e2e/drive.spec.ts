@@ -10,17 +10,24 @@ class MockGoogle {
   files: { id: string; name: string; kind: string; rev: number; content: string; created: number }[] = [];
   user: { emailAddress: string; permissionId: string; displayName?: string; photoLink?: string } = { emailAddress: 'rep@example.com', permissionId: 'p1' };
   tokenOk = true;
+  /** What the user allowed so far; Google adds it to every later token. */
+  appData = false;
+  denyAppData = false;
+  settings: string | null = null;
   n = 0;
   get main() { return this.files.find(f => f.kind === 'customers'); }
   get customers() { return this.main ? JSON.parse(this.main.content).customers : null; }
   save(id: string, content: string) { const f = this.files.find(x => x.id === id)!; f.content = content; f.rev = ++this.n; }
 
   async install(context: BrowserContext) {
+    await context.exposeFunction('grantedScopes', (asked: string) => {
+      if (asked.includes('drive.appdata') && !this.denyAppData) this.appData = true;
+      return `openid https://www.googleapis.com/auth/drive.file${this.appData ? ' https://www.googleapis.com/auth/drive.appdata' : ''}`;
+    });
     await context.route('https://accounts.google.com/gsi/client', r => r.fulfill({ contentType: 'text/javascript', body: `
       window.google = { accounts: { oauth2: { initTokenClient: c => ({ requestAccessToken: () => {
         window.lastHint = c.login_hint;
-        setTimeout(() => window.denyDrive ? c.callback({ access_token: 't', expires_in: 3599, scope: 'openid' })
-          : c.callback({ access_token: 't', expires_in: 3599, scope: 'openid ' + c.scope }), 10);
+        window.grantedScopes(c.scope).then(scope => c.callback({ access_token: 't', expires_in: 3599, scope: window.denyDrive ? 'openid' : scope }));
       } }) } } };` }));
     await context.route('https://www.googleapis.com/**', async r => {
       const req = r.request();
@@ -28,6 +35,12 @@ class MockGoogle {
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       if (req.method() === 'OPTIONS') return r.fulfill({ headers: cors });
       if (!this.tokenOk) return r.fulfill({ status: 401, headers: cors, json: {} });
+      if (url.searchParams.get('spaces') === 'appDataFolder') return r.fulfill({ headers: cors, json: { files: this.settings === null ? [] : [{ id: 'settings' }] } });
+      if (url.pathname.endsWith('/files/settings')) {
+        if (req.method() === 'DELETE') { this.settings = null; return r.fulfill({ status: 204, headers: cors }); }
+        if (req.method() === 'PATCH') { this.settings = req.postDataBuffer()!.toString('utf8'); return r.fulfill({ headers: cors, json: { id: 'settings' } }); }
+        return r.fulfill({ headers: cors, body: this.settings! });
+      }
       const view = (f: MockGoogle['files'][number]) => ({ id: f.id, name: f.name, headRevisionId: String(f.rev), webViewLink: 'https://drive.google.com/file/d/' + f.id });
       const add = (kind: string, name: string, content: string) => { const f = { id: `f${++this.n}`, name, kind, content, rev: ++this.n, created: this.n }; this.files.push(f); return f; };
       const id = url.pathname.match(/files\/([^/]+)/)?.[1];
@@ -38,6 +51,7 @@ class MockGoogle {
       if (!id && url.searchParams.get('uploadType') === 'multipart') {
         const [, meta, content] = req.postDataBuffer()!.toString('utf8').split(/--pulse-[\w-]+(?:--)?/).map(p => p.split('\r\n\r\n').slice(1).join('\r\n\r\n').trim());
         const m = JSON.parse(meta);
+        if (m.parents[0] === 'appDataFolder') { this.settings = content; return r.fulfill({ headers: cors, json: { id: 'settings' } }); }
         return r.fulfill({ headers: cors, json: view(add(m.appProperties.pulse, m.name, content)) });
       }
       if (!id) { const b = req.postDataJSON(); return r.fulfill({ headers: cors, json: view(add(b.appProperties.pulse, b.name, '')) }); }
@@ -53,7 +67,7 @@ const openAccount = async (page: Page) => {
   await page.getByRole('button', { name: /rep/ }).last().click();
   await page.getByRole('menuitem', { name: '設定' }).click();
 };
-const signInButton = (page: Page) => page.getByRole('button', { name: '登入', exact: true });
+const signInButton = (page: Page) => page.getByRole('banner').getByRole('button', { name: '登入', exact: true });
 const signIn = async (page: Page) => { await page.goto('/'); await signInButton(page).click(); };
 const log = async (page: Page, text: string) => {
   await page.locator('#interaction-log-input').fill(text);
@@ -244,7 +258,7 @@ test('the public page explains the app and links to a privacy policy that needs 
   await expect(page.getByRole('heading', { name: 'Your customers stay on your own Google Drive' })).toBeInViewport();
   await page.goto('/privacy/');
   await page.getByRole('link', { name: 'PulseCRM AI', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
 });
 
 test('the example on the public page files the notes one by one, and can be paused', async ({ page, context }) => {
@@ -297,7 +311,7 @@ test('every settings section is accessible, and the theme can follow the system'
   await new MockGoogle().install(context);
   await signIn(page);
   await openAccount(page);
-  for (const section of ['帳號', '通知', '資料', '偏好']) {
+  for (const section of ['帳號', 'AI', '通知', '資料', '偏好']) {
     await page.getByRole('navigation', { name: '設定分類' }).getByRole('button', { name: section }).click();
     await expect(page.getByRole('region', { name: section })).toBeVisible();
     await page.waitForTimeout(200); // colour transitions
@@ -310,4 +324,105 @@ test('every settings section is accessible, and the theme can follow the system'
   await expect(html).not.toHaveClass(/dark/);
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(html).toHaveClass(/dark/);
+});
+
+const KEY = 'AIzaTestKey_0123456789abcdefghij-1234';
+/** Gemini as the browser sees it: accepts only KEY and streams its answer in two pieces. */
+const mockGemini = async (context: BrowserContext, over: { status?: number } = {}) => {
+  const asked: { key?: string; body: any }[] = [];
+  await context.route('https://generativelanguage.googleapis.com/**', r => {
+    const req = r.request();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (req.method() === 'OPTIONS') return r.fulfill({ headers: cors });
+    const key = req.headers()['x-goog-api-key'];
+    if (key !== KEY) return r.fulfill({ status: 400, headers: cors, json: { error: { message: 'API key not valid. Please pass a valid API key.', details: [{ reason: 'API_KEY_INVALID' }] } } });
+    if (over.status) return r.fulfill({ status: over.status, headers: cors, json: { error: { message: 'x' } } });
+    asked.push({ key, body: req.postDataJSON() });
+    const reply = (text: string) => ({ candidates: [{ content: { parts: [{ text }] } }] });
+    if (!req.url().includes('stream')) return r.fulfill({ headers: cors, json: reply('OK') });
+    return r.fulfill({ headers: { ...cors, 'content-type': 'text/event-stream' }, body: ['關係', '穩定'].map(p => `data: ${JSON.stringify(reply(p))}\r\n\r\n`).join('') });
+  });
+  return asked;
+};
+const openAi = async (page: Page) => { await openAccount(page); await page.getByRole('navigation', { name: '設定分類' }).getByRole('button', { name: 'AI' }).click(); };
+const addKey = async (page: Page, key: string) => { await page.getByLabel('Gemini API 金鑰').fill(key); await page.getByRole('button', { name: '測試並儲存' }).click(); };
+
+test('the user\'s own Gemini key goes straight to Google and follows them to another device', async ({ page, context, browser }) => {
+  const google = new MockGoogle();
+  await google.install(context);
+  const over: { status?: number } = {};
+  const asked = await mockGemini(context, over);
+  const server: string[] = [];
+  page.on('request', r => { if (r.url().startsWith(DRIVE_URL)) server.push(r.url() + (r.postData() ?? '') + JSON.stringify(r.headers())); });
+  await signIn(page);
+  await expect(page.getByRole('status').filter({ hasText: 'Google Drive' }).first()).toBeVisible();
+  expect(google.appData).toBe(false); // the second permission is not asked for at sign-in
+  await openAi(page);
+  const ai = page.getByRole('region', { name: 'AI' });
+  await addKey(page, 'not a key');
+  await expect(ai.getByRole('alert')).toContainText('看起來不是');
+  await addKey(page, `${KEY}5`);
+  await expect(ai.getByRole('alert')).toContainText('不接受');
+  await addKey(page, ` "${KEY}"\n`);
+  await expect(ai).toContainText('存在這個瀏覽器');
+  expect(google.settings).toBeNull();
+  google.denyAppData = true;
+  await ai.getByRole('button', { name: '存到 Drive' }).click();
+  await expect(ai.getByRole('alert')).toContainText('同意 Google 詢問的權限');
+  await expect(ai).toContainText('存在這個瀏覽器');
+  google.denyAppData = false;
+  await ai.getByRole('button', { name: '存到 Drive' }).click();
+  await expect(ai).toContainText('已存到 Google Drive');
+  expect(JSON.parse(google.settings!)).toEqual({ version: 1, geminiKey: KEY });
+  await expect(ai).not.toContainText(KEY);
+  await page.waitForTimeout(300); // colour transitions
+  expect((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id)).toEqual([]);
+
+  // Another device: the key arrives with the sign-in.
+  const other = await browser.newContext({ locale: 'zh-TW', viewport: { width: 1440, height: 900 }, baseURL: DRIVE_URL });
+  await google.install(other);
+  await mockGemini(other);
+  const phone = await other.newPage();
+  await signIn(phone);
+  await openAi(phone);
+  await expect(phone.getByRole('region', { name: 'AI' })).toContainText('已存到 Google Drive');
+
+  // Asking the assistant: Gemini gets the question, our server nothing.
+  google.save(google.main!.id, JSON.stringify({ version: 1, customers: [customer('a')] }));
+  await syncNow(page);
+  await expect.poll(async () => (await stored(page)).length).toBe(1);
+  await openView(page, 'customers');
+  await page.getByRole('button', { name: 'AI 助理' }).first().click();
+  await page.getByRole('button', { name: '總結客戶關係' }).click();
+  await expect(page.getByText('關係穩定')).toBeVisible();
+  expect(asked.at(-1)!.body.systemInstruction.parts[0].text).toContain('Name a');
+  over.status = 429;
+  await page.getByRole('button', { name: '總結客戶關係' }).click();
+  await expect(page.getByText('已達用量上限')).toBeVisible();
+  expect(server.filter(r => r.includes('/api/ai') || r.includes(KEY))).toEqual([]);
+
+  // Removed on one device, gone on the other after its next start.
+  await openAi(phone);
+  await phone.getByRole('button', { name: '移除' }).click();
+  await phone.getByRole('dialog').getByRole('button', { name: '移除' }).click();
+  await expect(phone.getByLabel('Gemini API 金鑰')).toBeVisible();
+  expect(google.settings).toBeNull();
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('aicms.ai.key.v1'))).toBeNull();
+  await other.close();
+});
+
+test('signing out removes the AI key from the browser and keeps it on Drive', async ({ page, context }) => {
+  const google = new MockGoogle();
+  google.appData = true;
+  google.settings = JSON.stringify({ version: 1, geminiKey: KEY });
+  await google.install(context);
+  await signIn(page);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('aicms.ai.key.v1'))).toContain(KEY);
+  await openAccount(page);
+  await page.getByRole('main').getByRole('button', { name: '登出' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '登出' }).click();
+  await expect(signInButton(page)).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(KEY);
+  expect(google.settings).toContain(KEY);
 });

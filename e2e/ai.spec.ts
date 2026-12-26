@@ -44,7 +44,7 @@ test('creates a customer from pasted text, with its currency', async ({ page }) 
   await page.goto('/');
   await page.getByRole('button', { name: '貼上建檔' }).click();
   await page.getByRole('dialog').locator('textarea').fill('您好，我是 Acme 的林小美');
-  await page.getByRole('dialog').getByRole('button', { name: /擷取/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '填入表單' }).click();
   await expect(page.locator('#customer-dealValue')).toHaveValue('500000');
   await page.getByRole('dialog').locator('[type=submit]').click();
   await expect.poll(async () => (await stored(page))[0]).toMatchObject({ name: '林小美', dealValue: 500000, dealCurrency: 'TWD' });

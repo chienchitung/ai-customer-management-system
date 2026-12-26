@@ -3,9 +3,13 @@ const Type = { OBJECT: 'OBJECT', STRING: 'STRING', NUMBER: 'NUMBER', ARRAY: 'ARR
 import { Customer, CustomerStatus, InteractionType, NextAction } from '../types';
 import { todayISO, addDays } from '../lib/dates';
 import { apiFetch, ApiError } from '../lib/api';
+import { readAiKey } from '../lib/aiKey';
+import { GeminiError, askGemini, streamGemini } from '../lib/gemini';
 import { DOCUMENT_KINDS, DocumentAnalysis, cleanAnalysis } from '../lib/documentAgent';
 
-// All AI calls go through the server-side proxy at /api/ai, which holds the Gemini key.
+// With the user's own key, AI calls go straight to Gemini. Without one they go through our server
+// at /api/ai, which holds the site's key. A failing own key never falls back to the server: the user
+// chose where their customers' details go.
 
 export type Language = 'en' | 'zh';
 
@@ -14,7 +18,7 @@ export interface ChatTurn {
   text: string;
 }
 
-export type AIErrorCode = 'rate_limited' | 'quota_exceeded' | 'unauthorized' | 'missing_api_key' | 'ai_key_invalid' | 'server_misconfigured' | 'access_code_required' | 'access_code_invalid' | 'network' | 'upstream_error' | 'bad_response';
+export type AIErrorCode = 'rate_limited' | 'quota_exceeded' | 'unauthorized' | 'missing_api_key' | 'ai_key_invalid' | 'server_misconfigured' | 'access_code_required' | 'access_code_invalid' | 'network' | 'upstream_error' | 'bad_response' | 'own_key_invalid' | 'own_key_quota';
 
 const KNOWN_CODES: AIErrorCode[] = ['rate_limited', 'quota_exceeded', 'unauthorized', 'missing_api_key', 'ai_key_invalid', 'server_misconfigured', 'access_code_required', 'access_code_invalid', 'network', 'bad_response'];
 
@@ -34,17 +38,29 @@ const post = async (body: object, signal?: AbortSignal): Promise<Response> => {
   }
 };
 
+const own = async <T>(run: () => Promise<T>): Promise<T> => {
+  try { return await run(); } catch (e) {
+    if (e instanceof GeminiError) throw new AIError(e.code, e.detail);
+    throw e;
+  }
+};
+
 const generateText = async (contents: ChatTurn[], systemInstruction: string): Promise<string> => {
+  const key = readAiKey()?.key;
+  if (key) return own(() => askGemini(key, { contents, systemInstruction }));
   const res = await post({ contents, systemInstruction });
   const data = await res.json();
   return data.text as string;
 };
 
 const generateJson = async <T>(prompt: string, systemInstruction: string, responseSchema: object): Promise<T> => {
-  const res = await post({ contents: [{ role: 'user', text: prompt }], systemInstruction, responseSchema });
-  const data = await res.json();
+  const contents: ChatTurn[] = [{ role: 'user', text: prompt }];
+  const key = readAiKey()?.key;
+  const text = key
+    ? await own(() => askGemini(key, { contents, systemInstruction, responseSchema }))
+    : (await (await post({ contents, systemInstruction, responseSchema })).json()).text;
   try {
-    return JSON.parse(data.text) as T;
+    return JSON.parse(text) as T;
   } catch {
     throw new AIError('bad_response');
   }
@@ -57,6 +73,13 @@ export const streamText = async (
   onChunk: (fullText: string) => void,
   signal?: AbortSignal,
 ): Promise<string> => {
+  const key = readAiKey()?.key;
+  if (key) return own(async () => {
+    let full = '';
+    for await (const piece of streamGemini(key, { contents, systemInstruction }, signal)) onChunk(full += piece);
+    if (!full.trim()) throw new GeminiError('bad_response');
+    return full.trim();
+  });
   const res = await post({ contents, systemInstruction, stream: true }, signal);
   if (!res.body) throw new AIError('bad_response');
   const reader = res.body.getReader();

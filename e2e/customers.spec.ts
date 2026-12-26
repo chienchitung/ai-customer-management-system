@@ -1,4 +1,4 @@
-import { CustomerStatus } from '../types';
+import { CustomerStatus, InteractionType } from '../types';
 import { customer, expect, openView, seed, stored, test } from './helpers';
 
 test('adds a customer that is still there after a reload', async ({ page }) => {
@@ -58,4 +58,20 @@ test('keeps the readable customers, and a copy of the original, when saved data 
   expect((await download).suggestedFilename()).toMatch(/^customers-original-/);
   await page.reload();
   expect((await stored(page)).map(c => c.id)).toEqual(['ok', 'brl']);
+});
+
+test('search finds customers by name or by what was logged, and offers to add a missing one', async ({ page }) => {
+  await seed(page, [customer('a', { name: '林小美' }), customer('b', { interactions: [{ id: 'i', type: InteractionType.CALL, date: '2026-01-01', summary: '客戶想先試用冷鏈追蹤三個月' }] })]);
+  await openView(page, 'today');
+  await page.getByRole('button', { name: '搜尋客戶' }).click();
+  const search = page.getByRole('dialog', { name: '搜尋客戶' });
+  await expect(search.getByRole('option')).toHaveCount(2); // customers only: no pages or actions
+  await search.getByRole('combobox').fill('冷鏈');
+  await expect(search.getByRole('option')).toContainText(['冷鏈追蹤三個月']);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Name b', level: 2 })).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await search.getByRole('combobox').fill('王大明');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog').getByRole('textbox').first()).toHaveValue('王大明');
 });

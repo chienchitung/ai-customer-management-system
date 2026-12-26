@@ -76,8 +76,10 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
   const [formData, setFormData] = useState(initial);
   const [error, setError] = useState('');
   const isEditMode = !!customerToEdit;
-  const source = customerToEdit ?? prefill;
-  const hasDetails = !!(source?.keyContacts?.length || source?.customerPainPoints?.length || source?.competitors?.length);
+  const count = (list?: unknown[]) => list?.length ?? 0;
+  const detailCount = (c?: Partial<Customer> | null) => count(c?.keyContacts) + count(c?.customerPainPoints) + count(c?.competitors);
+  // What the AI filled in has to be seen before saving; when editing, the count is enough.
+  const showDetails = !isEditMode && detailCount(prefill) > 0;
 
   useEffect(() => {
     if (isOpen) {
@@ -216,11 +218,7 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
             </div>
           </div>
         )}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-            {/* Left Column: Primary & Deal Info */}
-            <div className="space-y-4">
-                <h3 className="card-title">{t('modal.primaryInfo', language)}</h3>
-                <div><label htmlFor="customer-status" className="block text-xs font-medium text-text-secondary mb-1">{language === 'zh' ? '商機階段' : 'Deal stage'}</label><select id="customer-status" name="status" value={formData.status} onChange={handleInputChange} className="input">{Object.values(CustomerStatus).map(status => <option key={status} value={status}>{translateStatus(status, language)}</option>)}</select></div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 items-start">
                 <div>
                   <label htmlFor="customer-name" className="block text-xs font-medium text-text-secondary mb-1">{t('modal.fullName', language)} *</label>
                   <input type="text" id="customer-name" name="name" value={formData.name} onChange={handleInputChange} aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name ? "customer-name-error" : undefined} className={`input ${fieldErrors.name ? "border-rose-500 focus:border-rose-500 focus:ring-rose-500/20" : ""}`} required autoFocus />
@@ -236,6 +234,7 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
                   <input type="email" id="customer-email" name="email" value={formData.email} onChange={handleInputChange} aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email ? "customer-email-error" : undefined} className={`input ${fieldErrors.email ? "border-rose-500 focus:border-rose-500 focus:ring-rose-500/20" : ""}`} />
                   <FieldError id="customer-email-error" message={fieldErrors.email} />
                 </div>
+                <div><label htmlFor="customer-status" className="block text-xs font-medium text-text-secondary mb-1">{language === 'zh' ? '商機階段' : 'Deal stage'}</label><select id="customer-status" name="status" value={formData.status} onChange={handleInputChange} className="input">{Object.values(CustomerStatus).map(status => <option key={status} value={status}>{translateStatus(status, language)}</option>)}</select></div>
                 <div>
                   <label htmlFor="customer-dealValue" className="block text-xs font-medium text-text-secondary mb-1">{language === 'zh' ? '交易金額' : 'Deal amount'}</label>
                   {/* Amount and its original currency sit together; the converted value is a hint below. */}
@@ -246,14 +245,14 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
                   <FieldError id="customer-dealValue-error" message={fieldErrors.dealValue} />
                   {formData.dealValue !== '' && !fieldErrors.dealValue && <p className="mt-1 text-xs text-text-secondary"><DealAmount also="all" customer={{ dealValue: Number(formData.dealValue), dealCurrency: formData.dealCurrency } as Customer} /></p>}
                 </div>
-            </div>
+        </div>
 
-            {/* Right Column: Next Action */}
-            <div className="space-y-4">
-                 <h3 className="card-title">{t('nextAction', language)}</h3>
+        <div>
+            <h3 className="card-title">{t('nextAction', language)}</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr),11rem] gap-x-6 gap-y-4 mt-3">
                 <div>
                     <label htmlFor="customer-description" className="block text-xs font-medium text-text-secondary mb-1">{t('modal.nextActionDesc', language)}</label>
-                    <textarea id="customer-description" name="description" value={formData.nextAction.description} onChange={handleNextActionChange} className="input" rows={3} />
+                    <input type="text" id="customer-description" name="description" value={formData.nextAction.description} onChange={handleNextActionChange} className="input" />
                 </div>
                 <div>
                     <label htmlFor="customer-dueDate" className="block text-xs font-medium text-text-secondary mb-1">{t('modal.nextActionDueDate', language)}</label>
@@ -266,10 +265,11 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
           onUseTotal={total => setFormData(prev => ({ ...prev, dealValue: String(total) }))} language={language} />
         {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
 
-        {/* Optional details, collapsed unless they already contain data */}
-        <details open={hasDetails} className="group rounded-lg border border-border">
+        {/* Optional details, collapsed unless the AI has just filled them in */}
+        <details open={showDetails} className="group rounded-lg border border-border">
         <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-text-primary list-none flex items-center gap-2 hover:bg-secondary/50 rounded-lg">
             <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90 text-text-secondary" />{t('detailsMore', language)}
+            {detailCount(customerToEdit) > 0 && <span className="text-text-secondary font-normal tabular-nums">{detailCount(customerToEdit)}</span>}
         </summary>
         <div className="px-4 pb-4 space-y-6">
         <div className="pt-2">
@@ -306,7 +306,7 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isOpen, onClose, on
         </details>
 
         {/* Actions */}
-        <div className="flex justify-end gap-2 pt-2 border-t border-border -mx-5 px-5 pt-4">
+        <div className="form-actions">
             <button type="button" onClick={onClose} className="btn btn-secondary">{t('modal.cancel', language)}</button>
             <button type="submit" className="btn btn-primary">{t(isEditMode ? 'modal.saveChanges' : 'modal.addCustomer', language)}</button>
         </div>

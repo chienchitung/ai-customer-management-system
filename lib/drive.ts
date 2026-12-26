@@ -4,6 +4,7 @@
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 const FIELDS = 'id,name,headRevisionId,webViewLink,trashed';
+const SETTINGS = 'settings.json';
 const FOLDER = 'application/vnd.google-apps.folder';
 
 export type DriveProblem = 'auth' | 'full' | 'api' | 'network' | 'unreadable' | 'other';
@@ -25,6 +26,12 @@ export interface Drive {
   backup(id: string, name: string, folder: string): Promise<void>;
   trash(id: string): Promise<void>;
 }
+/** The settings file in the app's hidden folder. Needs a token with access to that folder. */
+export interface AppSettings {
+  readSettings(): Promise<string | null>;
+  writeSettings(content: string): Promise<void>;
+  deleteSettings(): Promise<void>;
+}
 
 const problemOf = async (res: Response): Promise<DriveError> => {
   const body = await res.text().catch(() => '');
@@ -34,7 +41,7 @@ const problemOf = async (res: Response): Promise<DriveError> => {
   return new DriveError('other', `Drive ${res.status}: ${body.slice(0, 200)}`);
 };
 
-export const driveClient = (token: string): Drive => {
+export const driveClient = (token: string): Drive & AppSettings => {
   const call = async (url: string, init: RequestInit = {}) => {
     let res: Response;
     try {
@@ -49,6 +56,24 @@ export const driveClient = (token: string): Drive => {
     return res;
   };
   const json = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+  /** One request for name and content, so a dropped connection never leaves an empty file behind. */
+  const upload = async (meta: object, content: string) => {
+    const boundary = `pulse-${crypto.randomUUID()}`;
+    const part = (body: string) => `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n`;
+    return (await found(`${UPLOAD}/files?uploadType=multipart&fields=${FIELDS}`, {
+      method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+      body: `${part(JSON.stringify(meta))}${part(content)}--${boundary}--`,
+    })).json();
+  };
+  const media = async (id: string, content: string) => (await found(`${UPLOAD}/files/${encodeURIComponent(id)}?uploadType=media&fields=${FIELDS}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: content,
+  })).json();
+  const text = async (id: string) => (await found(`${API}/files/${encodeURIComponent(id)}?alt=media`)).text();
+  const settings = async (): Promise<DriveFile[]> => {
+    const q = encodeURIComponent(`name = '${SETTINGS}'`);
+    return (await (await found(`${API}/files?spaces=appDataFolder&q=${q}&orderBy=createdTime&fields=files(${FIELDS})`)).json()).files ?? [];
+  };
 
   return {
     async user() {
@@ -66,28 +91,26 @@ export const driveClient = (token: string): Drive => {
       const q = encodeURIComponent(`appProperties has { key='pulse' and value='${kind}' } and trashed = false`);
       return (await (await found(`${API}/files?q=${q}&orderBy=createdTime&pageSize=100&fields=files(${FIELDS})`)).json()).files ?? [];
     },
-    async read(id) { return (await found(`${API}/files/${encodeURIComponent(id)}?alt=media`)).text(); },
+    read: text,
     async createFolder(name) {
       return (await (await found(`${API}/files?fields=id`, json('POST', { name, mimeType: FOLDER, appProperties: { pulse: 'folder' } }))).json()).id;
     },
-    async create(name, folder, content) {
-      // One request for name and content, so a dropped connection never leaves an empty file behind.
-      const boundary = `pulse-${crypto.randomUUID()}`;
-      const meta = { name, mimeType: 'application/json', parents: [folder], appProperties: { pulse: 'customers' } };
-      const part = (body: string) => `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n`;
-      return (await found(`${UPLOAD}/files?uploadType=multipart&fields=${FIELDS}`, {
-        method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
-        body: `${part(JSON.stringify(meta))}${part(content)}--${boundary}--`,
-      })).json();
-    },
-    async write(id, content) {
-      return (await found(`${UPLOAD}/files/${encodeURIComponent(id)}?uploadType=media&fields=${FIELDS}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: content,
-      })).json();
-    },
+    create: (name, folder, content) => upload({ name, mimeType: 'application/json', parents: [folder], appProperties: { pulse: 'customers' } }, content),
+    write: media,
     async backup(id, name, folder) {
       await found(`${API}/files/${encodeURIComponent(id)}/copy?fields=id`, json('POST', { name, parents: [folder], appProperties: { pulse: 'backup' } }));
     },
     async trash(id) { await call(`${API}/files/${encodeURIComponent(id)}?fields=id`, json('PATCH', { trashed: true })); },
+    async readSettings() {
+      const [file] = await settings();
+      return file ? text(file.id) : null;
+    },
+    async writeSettings(content) {
+      const [file] = await settings();
+      if (file) await media(file.id, content);
+      else await upload({ name: SETTINGS, mimeType: 'application/json', parents: ['appDataFolder'] }, content);
+    },
+    // Files in the app folder have no trash; this removes them for good.
+    async deleteSettings() { for (const file of await settings()) await call(`${API}/files/${encodeURIComponent(file.id)}`, { method: 'DELETE' }); },
   };
 };

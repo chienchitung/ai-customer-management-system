@@ -10,7 +10,7 @@ import { AccountPhoto } from './ui';
 
 type Language = 'en' | 'zh';
 export interface MenuItem { label: string; onClick: () => void; danger?: boolean; }
-export type SettingsSection = 'account' | 'preferences' | 'notifications' | 'integrations' | 'data';
+export type SettingsSection = 'account' | 'preferences' | 'ai' | 'notifications' | 'integrations' | 'data';
 
 export const SyncBadge: React.FC<{ status: SyncStatus; drive?: DriveStatus; onRetry: () => void; language: Language }> = ({ status, drive, onRetry, language }) => {
   if (drive) {
