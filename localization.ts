@@ -177,7 +177,9 @@ export const translations = {
         },
         home: {
             privacy: 'Privacy policy', contact: 'Report a problem', readPrivacy: 'Read the full privacy policy', signIn: 'Sign in',
-            title1: 'Turn what customers say', title2: 'into what you do next',
+            nav: { product: 'Product', data: 'Your data' },
+            footer: { about: 'A customer list for salespeople who work on their own. Saved to your own Google Drive.', support: 'Help', access: 'Manage Google access' },
+            title1: 'Turn what customers say', title2: 'into ', title3: 'what you do next',
             lead: 'Pulse CRM is a customer list for salespeople who work on their own. Give the AI your call notes, emails and contracts, and it files them as customers and next steps for you to check.',
             scene: { label: 'Example: notes, emails and contracts become one list of next steps', list: 'Next steps', pause: 'Pause animation', play: 'Play animation', note: 'An illustration with made-up customers. Check what the AI fills in before you save it.' },
             screens: {
@@ -478,7 +480,9 @@ export const translations = {
         },
         home: {
             privacy: '隱私權政策', contact: '回報問題', readPrivacy: '閱讀完整的隱私權政策', signIn: '登入',
-            title1: '把客戶說過的話，', title2: '變成下一步',
+            nav: { product: '功能', data: '資料存放' },
+            footer: { about: '給獨立業務使用的客戶管理工具。資料存在你自己的 Google Drive。', support: '支援', access: '管理 Google 授權' },
+            title1: '把客戶說過的話，', title2: '變成', title3: '下一步',
             lead: 'Pulse CRM 是給獨立業務使用的客戶管理工具。把通話筆記、郵件和合約交給 AI，它會整理成客戶資料和下一步，由你確認。',
             scene: { label: '示範：筆記、郵件和合約整理成一份下一步清單', list: '下一步', pause: '暫停動畫', play: '播放動畫', note: '示意動畫，客戶為虛構。AI 填入的資料，請確認後再儲存。' },
             screens: {

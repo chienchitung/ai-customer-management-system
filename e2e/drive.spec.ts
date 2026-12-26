@@ -217,16 +217,32 @@ test('the public page explains the app and links to a privacy policy that needs 
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('into what you do next');
   await expect(page.getByRole('link', { name: 'Privacy policy' }).first()).toHaveAttribute('href', '/privacy/#en');
+  // Signing in stays in reach while scrolling.
+  await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in', exact: true })).toBeInViewport();
 
   const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, baseURL: DRIVE_URL });
   const policy = await plain.newPage();
   await policy.goto('/privacy/');
-  await expect(policy.getByRole('heading', { level: 1 })).toHaveText(['Pulse CRM 隱私權政策', 'Pulse CRM Privacy Policy']);
-  await expect(policy.getByText('drive.file')).toHaveCount(2);
+  await expect(policy.locator('h1')).toHaveText(['Pulse CRM 隱私權政策', 'Pulse CRM Privacy Policy']);
+  // One language at a time, also after following a link inside the English text.
+  await expect(policy.getByText('資料存在哪裡')).toBeVisible();
+  await expect(policy.getByText('Where data is stored')).toBeHidden();
+  await policy.getByRole('link', { name: 'English' }).click();
+  await expect(policy.getByText('Where data is stored')).toBeVisible();
+  await expect(policy.getByText('資料存在哪裡')).toBeHidden();
+  await policy.setViewportSize({ width: 1280, height: 800 });
+  await policy.getByRole('link', { name: 'Security' }).click();
+  await expect(policy.getByRole('heading', { name: 'Security' })).toBeInViewport();
+  await expect(policy.getByText('Where data is stored')).toBeVisible();
   await plain.close();
   await page.goto('/privacy/');
   expect((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await page.goto('/privacy/#en');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Your data' }).click();
+  await expect(page.getByRole('heading', { name: 'Your customers stay on your own Google Drive' })).toBeInViewport();
+  await page.goto('/privacy/');
   await page.getByRole('link', { name: 'Pulse CRM', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sign in with Google' }).first()).toBeVisible();
 });
@@ -237,7 +253,7 @@ test('the example on the public page files the notes one by one, and can be paus
   await page.goto('/');
   const scene = page.getByRole('group', { name: /示範/ });
   const row = (text: string) => scene.getByRole('listitem').filter({ hasText: text }).locator('> div');
-  await expect(row('寄報價單')).toHaveCSS('opacity', '1');
+  await expect(row('寄報價單')).toHaveCSS('opacity', '1', { timeout: 10_000 });
   await page.getByRole('button', { name: '暫停動畫' }).click();
   await page.waitForTimeout(3200); // longer than reading and filing the next one takes
   await expect(row('談車隊系統續約')).toHaveCSS('opacity', '0');

@@ -12,118 +12,248 @@
     <link rel="stylesheet" href="./privacy.css" />
   </head>
   <body class="bg-background text-text-primary">
-    <header class="app-sidebar">
-      <div class="max-w-3xl mx-auto px-5 h-16 flex items-center gap-2">
-        <a href="/" class="flex items-center gap-2.5 font-semibold"><img src="/pulse-logo.svg" alt="" class="w-8 h-8" />Pulse CRM</a>
-        <nav class="ml-auto flex" aria-label="語言 Language">
-          <a href="#" class="btn btn-ghost">中文</a>
-          <a href="#en" lang="en" class="btn btn-ghost -mr-3.5">English</a>
-        </nav>
+    <header class="app-sidebar bg-background sticky top-0 z-30">
+      <div class="wrap h-16 flex items-center gap-1">
+        <a href="/" class="flex items-center gap-2.5 font-semibold mr-auto whitespace-nowrap"><img src="/pulse-logo.svg" alt="" class="w-8 h-8" />Pulse CRM</a>
+        <a href="#en" lang="en" class="btn btn-ghost only-zh">English</a>
+        <a href="#zh" lang="zh-Hant" class="btn btn-ghost only-en">中文</a>
+        <a href="/" class="btn btn-secondary only-zh">回首頁</a>
+        <a href="/" lang="en" class="btn btn-secondary only-en">Back to home</a>
       </div>
     </header>
-    <main class="policy max-w-3xl mx-auto px-5 pb-16">
-      <article id="zh" class="pt-10">
-        <h1>Pulse CRM 隱私權政策</h1>
-        <p class="text-text-secondary">生效日期：2026 年 12 月 26 日</p>
-        <h2>重點</h2>
-        <ul>
-          <li>客戶資料存在你自己的 Google Drive 和你使用的瀏覽器裡，本網站的開發者沒有資料庫，不會保存你的帳號或客戶資料。</li>
-          <li>只有在你使用 AI 或讀取文件時，需要的內容才會經過本網站的伺服器，傳給 Google Gemini 或 ComPDF 處理。</li>
-          <li>我們不販售資料，不放廣告，也沒有使用流量追蹤工具。</li>
-        </ul>
-        <h2>我們存取哪些 Google 資料</h2>
-        <p>登入時，Pulse CRM 只要求一項 Google 權限（<code>drive.file</code>），並存取：</p>
-        <ul>
-          <li><strong>你的 Google 帳號電子郵件、名稱、大頭照網址和 Drive 帳號識別碼</strong>：用來顯示目前登入的帳號，並避免把資料存到別人的 Drive。</li>
-          <li><strong>Pulse CRM 在你的 Drive 建立的檔案，或你主動選給它的檔案</strong>：用來儲存、讀取和備份你的客戶資料。</li>
-        </ul>
+    <main>
+      <article id="zh">
+        <div class="app-sidebar bg-background">
+          <div class="wrap pt-10 md:pt-16 pb-10 md:pb-14">
+            <h1>Pulse CRM 隱私權政策</h1>
+            <p class="mt-3 text-text-secondary">生效日期：2026 年 12 月 26 日</p>
+            <h2 class="sr-only">重點</h2>
+            <ul class="policy-points">
+              <li>客戶資料存在你自己的 Google Drive 和你使用的瀏覽器裡，本網站的開發者沒有資料庫，不會保存你的帳號或客戶資料。</li>
+              <li>只有在你使用 AI 或讀取文件時，需要的內容才會經過本網站的伺服器，傳給 Google Gemini 或 ComPDF 處理。</li>
+              <li>我們不販售資料，不放廣告，也沒有使用流量追蹤工具。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="wrap policy-body">
+          <nav aria-label="目錄">
+            <p class="text-sm font-semibold">目錄</p>
+            <ol>
+            <li><a href="#zh-access">存取的資料</a></li>
+            <li><a href="#zh-storage">存放位置</a></li>
+            <li><a href="#zh-sharing">傳給誰</a></li>
+            <li><a href="#zh-limits">使用限制</a></li>
+            <li><a href="#zh-customers">你客戶的資料</a></li>
+            <li><a href="#zh-delete">刪除與取消授權</a></li>
+            <li><a href="#zh-security">安全</a></li>
+            <li><a href="#zh-age">年齡限制</a></li>
+            <li><a href="#zh-contact">變更與聯絡</a></li>
+            </ol>
+          </nav>
+          <div class="policy">
+          <section id="zh-access">
+          <h2>我們存取哪些 Google 資料</h2>
+  <p>登入時，Pulse CRM 只要求一項 Google 權限（<code>drive.file</code>），並存取：</p>
+        <dl>
+            <div><dt>你的 Google 帳號電子郵件、名稱、大頭照網址和 Drive 帳號識別碼</dt><dd>用來顯示目前登入的帳號，並避免把資料存到別人的 Drive。</dd></div>
+            <div><dt>Pulse CRM 在你的 Drive 建立的檔案，或你主動選給它的檔案</dt><dd>用來儲存、讀取和備份你的客戶資料。</dd></div>
+          </dl>
         <p>Pulse CRM 看不到你 Drive 裡的其他檔案，也不會讀取你的 Gmail、聯絡人或日曆。</p>
-        <h2>資料存在哪裡</h2>
-        <ul>
-          <li><strong>你的 Google Drive</strong>：「Pulse CRM」資料夾裡有一份客戶資料檔。有變更的日子會多存一份備份，保留最近 14 份，較舊的會移到垃圾桶。</li>
-          <li><strong>你的瀏覽器</strong>：客戶資料的工作副本、登入帳號、約一小時後失效的 Google 存取權杖，以及語言和幣別等偏好設定。瀏覽器直接和 Google Drive 連線，權杖不會傳到本網站的伺服器。</li>
-        </ul>
+          </section>
+          <section id="zh-storage">
+          <h2>資料存在哪裡</h2>
+  <dl>
+            <div><dt>你的 Google Drive</dt><dd>「Pulse CRM」資料夾裡有一份客戶資料檔。有變更的日子會多存一份備份，保留最近 14 份，較舊的會移到垃圾桶。</dd></div>
+            <div><dt>你的瀏覽器</dt><dd>客戶資料的工作副本、登入帳號、約一小時後失效的 Google 存取權杖，以及語言和幣別等偏好設定。瀏覽器直接和 Google Drive 連線，權杖不會傳到本網站的伺服器。</dd></div>
+          </dl>
         <p>本網站沒有自己的資料庫，也不使用追蹤用的 Cookie。Google 的登入程式可能會依 Google 的政策使用 Cookie。</p>
-        <h2>什麼時候會把資料傳給別人</h2>
-        <p>下列服務只會收到完成該功能需要的內容：</p>
-        <ul>
-          <li><strong>Google Gemini（AI 功能）</strong>：你輸入的內容，以及相關的客戶資料，可能包含姓名、公司、聯絡方式、交易金額和互動記錄。依 Google 的規定，使用免費方案時，<strong>Google 可能會用這些內容改善產品，也可能由人員審閱</strong>；付費方案則不會用來改善產品。本網站不保證使用付費方案，請不要在 AI 功能輸入機密或敏感的個人資料。見 <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">Gemini API 條款</a>。</li>
-          <li><strong>ComPDF（讀取文件）</strong>：你上傳的 PDF 或圖片。ComPDF 表示會在兩天內刪除。讀出的文字接著會交給 Gemini 整理。見 <a href="https://www.compdf.com/privacy-policy" rel="noopener">ComPDF 隱私權政策</a>。</li>
-          <li><strong>Vercel（網站主機）</strong>：和一般網站一樣，會處理 IP 位址、瀏覽器類型等連線記錄。AI 和文件的內容會經過這裡，但我們不會把它們存下來。見 <a href="https://vercel.com/legal/privacy-policy" rel="noopener">Vercel 隱私權聲明</a>。</li>
-          <li><strong>Frankfurter（匯率）</strong>：開啟網站時會向 <a href="https://frankfurter.dev" rel="noopener">frankfurter.dev</a> 查詢匯率，對方會看到你的 IP 位址，但不會收到客戶資料。</li>
-          <li><strong>語音輸入</strong>：使用時，聲音由你的瀏覽器廠商處理，例如 Chrome 會傳給 Google。</li>
-        </ul>
+          </section>
+          <section id="zh-sharing">
+          <h2>什麼時候會把資料傳給別人</h2>
+  <p>下列服務只會收到完成該功能需要的內容：</p>
+        <dl>
+            <div><dt>Google Gemini（AI 功能）</dt><dd>你輸入的內容，以及相關的客戶資料，可能包含姓名、公司、聯絡方式、交易金額和互動記錄。依 Google 的規定，使用免費方案時，<strong>Google 可能會用這些內容改善產品，也可能由人員審閱</strong>；付費方案則不會用來改善產品。本網站不保證使用付費方案，請不要在 AI 功能輸入機密或敏感的個人資料。見 <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">Gemini API 條款</a>。</dd></div>
+            <div><dt>ComPDF（讀取文件）</dt><dd>你上傳的 PDF 或圖片。ComPDF 表示會在兩天內刪除。讀出的文字接著會交給 Gemini 整理。見 <a href="https://www.compdf.com/privacy-policy" rel="noopener">ComPDF 隱私權政策</a>。</dd></div>
+            <div><dt>Vercel（網站主機）</dt><dd>和一般網站一樣，會處理 IP 位址、瀏覽器類型等連線記錄。AI 和文件的內容會經過這裡，但我們不會把它們存下來。見 <a href="https://vercel.com/legal/privacy-policy" rel="noopener">Vercel 隱私權聲明</a>。</dd></div>
+            <div><dt>Frankfurter（匯率）</dt><dd>開啟網站時會向 <a href="https://frankfurter.dev" rel="noopener">frankfurter.dev</a> 查詢匯率，對方會看到你的 IP 位址，但不會收到客戶資料。</dd></div>
+            <div><dt>語音輸入</dt><dd>使用時，聲音由你的瀏覽器廠商處理，例如 Chrome 會傳給 Google。</dd></div>
+          </dl>
         <p>除了上述情況，或法律要求，我們不會把你的資料提供給其他人。</p>
-        <h2>Google 使用者資料的使用限制</h2>
-        <p>Pulse CRM 使用從 Google API 取得的資料時，會遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API 服務使用者資料政策</a>。這些資料只用來提供你看得到的功能，不會販售、不會用於廣告，也不會用來評估信用或貸款。開發者無法讀取你 Drive 裡的檔案。</p>
-        <h2>你客戶的個人資料</h2>
-        <p>你在 Pulse CRM 輸入的客戶資料由你決定和負責。請確認你有權保存這些資料，並在使用 AI 或讀取文件前，確認可以把內容交給上述服務處理。</p>
-        <h2>如何刪除資料或取消授權</h2>
-        <ul>
-          <li><strong>登出</strong>：Pulse CRM 會移除這個瀏覽器裡的客戶資料和登入資訊。如果瀏覽器曾有損壞而無法讀取的資料，會另外留一份備份，清除這個網站的瀏覽資料就能刪除。</li>
-          <li><strong>刪除客戶資料</strong>：在 Google Drive 刪除「Pulse CRM」資料夾，再清空垃圾桶。</li>
-          <li><strong>取消授權</strong>：到 <a href="https://myaccount.google.com/connections" rel="noopener">Google 帳號的第三方連結</a>移除 Pulse CRM。你 Drive 裡的檔案仍會保留，由你決定是否刪除。</li>
-        </ul>
+          </section>
+          <section id="zh-limits">
+          <h2>Google 使用者資料的使用限制</h2>
+  <p>Pulse CRM 使用從 Google API 取得的資料時，會遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API 服務使用者資料政策</a>。這些資料只用來提供你看得到的功能，不會販售、不會用於廣告，也不會用來評估信用或貸款。開發者無法讀取你 Drive 裡的檔案。</p>
+          </section>
+          <section id="zh-customers">
+          <h2>你客戶的個人資料</h2>
+  <p>你在 Pulse CRM 輸入的客戶資料由你決定和負責。請確認你有權保存這些資料，並在使用 AI 或讀取文件前，確認可以把內容交給上述服務處理。</p>
+          </section>
+          <section id="zh-delete">
+          <h2>如何刪除資料或取消授權</h2>
+  <dl>
+            <div><dt>登出</dt><dd>Pulse CRM 會移除這個瀏覽器裡的客戶資料和登入資訊。如果瀏覽器曾有損壞而無法讀取的資料，會另外留一份備份，清除這個網站的瀏覽資料就能刪除。</dd></div>
+            <div><dt>刪除客戶資料</dt><dd>在 Google Drive 刪除「Pulse CRM」資料夾，再清空垃圾桶。</dd></div>
+            <div><dt>取消授權</dt><dd>到 <a href="https://myaccount.google.com/connections" rel="noopener">Google 帳號的第三方連結</a>移除 Pulse CRM。你 Drive 裡的檔案仍會保留，由你決定是否刪除。</dd></div>
+          </dl>
         <p>因為我們沒有保存你的資料，所以也沒有副本需要你向我們申請刪除。</p>
-        <h2>安全</h2>
-        <p>所有連線都經過 HTTPS 加密。Google Drive 裡的檔案受你的 Google 帳號保護，建議開啟兩步驟驗證。在共用電腦上使用後，請記得登出。</p>
-        <h2>年齡限制</h2>
-        <p>Pulse CRM 是工作用的工具，只提供給年滿 18 歲的人使用。</p>
-        <h2>政策變更與聯絡方式</h2>
-        <p>如果使用資料的方式有改變，我們會先更新這一頁和生效日期；需要新的 Google 權限時，會再次徵求你的同意。</p>
+          </section>
+          <section id="zh-security">
+          <h2>安全</h2>
+  <p>所有連線都經過 HTTPS 加密。Google Drive 裡的檔案受你的 Google 帳號保護，建議開啟兩步驟驗證。在共用電腦上使用後，請記得登出。</p>
+          </section>
+          <section id="zh-age">
+          <h2>年齡限制</h2>
+  <p>Pulse CRM 是工作用的工具，只提供給年滿 18 歲的人使用。</p>
+          </section>
+          <section id="zh-contact">
+          <h2>政策變更與聯絡方式</h2>
+  <p>如果使用資料的方式有改變，我們會先更新這一頁和生效日期；需要新的 Google 權限時，會再次徵求你的同意。</p>
         <p>有問題可以到 <a href="https://github.com/chienchitung/pulse-crm-ai/issues" rel="noopener">GitHub 問題回報</a>聯絡我們。那裡是公開的，請不要貼上客戶資料。</p>
+          </section>
+          </div>
+        </div>
       </article>
-      <article id="en" lang="en" class="pt-10 mt-16">
-        <h1>Pulse CRM Privacy Policy</h1>
-        <p class="text-text-secondary">Effective December 26, 2026</p>
-        <h2>In short</h2>
-        <ul>
-          <li>Your customers are kept on your own Google Drive and in the browser you use. This site's developer has no database and does not keep your account or customers.</li>
-          <li>Only when you use an AI feature or read a document does the content it needs pass through this site's server to Google Gemini or ComPDF.</li>
-          <li>We do not sell data, show ads or use analytics trackers.</li>
-        </ul>
-        <h2>Google data we access</h2>
-        <p>When you sign in, Pulse CRM asks for one Google permission (<code>drive.file</code>) and accesses:</p>
-        <ul>
-          <li><strong>Your Google account email, name, photo address and Drive account ID</strong>, to show which account is signed in and to avoid saving your data to someone else's Drive.</li>
-          <li><strong>Files that Pulse CRM created on your Drive, or that you pick for it</strong>, to save, read and back up your customers.</li>
-        </ul>
+      <article id="en" lang="en">
+        <div class="app-sidebar bg-background">
+          <div class="wrap pt-10 md:pt-16 pb-10 md:pb-14">
+            <h1>Pulse CRM Privacy Policy</h1>
+            <p class="mt-3 text-text-secondary">Effective December 26, 2026</p>
+            <h2 class="sr-only">In short</h2>
+            <ul class="policy-points">
+              <li>Your customers are kept on your own Google Drive and in the browser you use. This site's developer has no database and does not keep your account or customers.</li>
+              <li>Only when you use an AI feature or read a document does the content it needs pass through this site's server to Google Gemini or ComPDF.</li>
+              <li>We do not sell data, show ads or use analytics trackers.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="wrap policy-body">
+          <nav aria-label="Contents">
+            <p class="text-sm font-semibold">Contents</p>
+            <ol>
+            <li><a href="#en-access">Data we access</a></li>
+            <li><a href="#en-storage">Where it is stored</a></li>
+            <li><a href="#en-sharing">Who receives it</a></li>
+            <li><a href="#en-limits">Limits on use</a></li>
+            <li><a href="#en-customers">Your customers</a></li>
+            <li><a href="#en-delete">Deleting and access</a></li>
+            <li><a href="#en-security">Security</a></li>
+            <li><a href="#en-age">Age</a></li>
+            <li><a href="#en-contact">Changes and contact</a></li>
+            </ol>
+          </nav>
+          <div class="policy">
+          <section id="en-access">
+          <h2>Google data we access</h2>
+  <p>When you sign in, Pulse CRM asks for one Google permission (<code>drive.file</code>) and accesses:</p>
+        <dl>
+            <div><dt>Your Google account email, name, photo address and Drive account ID</dt><dd>To show which account is signed in and to avoid saving your data to someone else's Drive.</dd></div>
+            <div><dt>Files that Pulse CRM created on your Drive, or that you pick for it</dt><dd>To save, read and back up your customers.</dd></div>
+          </dl>
         <p>Pulse CRM cannot see the other files on your Drive, and does not read your Gmail, contacts or calendar.</p>
-        <h2>Where data is stored</h2>
-        <ul>
-          <li><strong>Your Google Drive</strong>: a customer file in the "Pulse CRM" folder. Each day you make changes adds a backup; the latest 14 are kept and older ones go to the trash.</li>
-          <li><strong>Your browser</strong>: a working copy of your customers, the signed-in account, a Google access token that expires after about an hour, and preferences such as language and currency. The browser talks to Google Drive directly, and the token is not sent to this site's server.</li>
-        </ul>
+          </section>
+          <section id="en-storage">
+          <h2>Where data is stored</h2>
+  <dl>
+            <div><dt>Your Google Drive</dt><dd>A customer file in the "Pulse CRM" folder. Each day you make changes adds a backup; the latest 14 are kept and older ones go to the trash.</dd></div>
+            <div><dt>Your browser</dt><dd>A working copy of your customers, the signed-in account, a Google access token that expires after about an hour, and preferences such as language and currency. The browser talks to Google Drive directly, and the token is not sent to this site's server.</dd></div>
+          </dl>
         <p>This site has no database of its own and sets no tracking cookies. Google's sign-in script may use cookies under Google's policies.</p>
-        <h2>When data is shared with others</h2>
-        <p>These services receive only what the feature needs:</p>
-        <ul>
-          <li><strong>Google Gemini (AI features)</strong>: what you type and the related customer details, which may include names, companies, contact details, deal values and interaction notes. Under Google's terms, content sent on the free plan <strong>may be used by Google to improve its products and may be read by human reviewers</strong>; on a paid plan it is not used to improve products. We do not promise that this site uses a paid plan, so do not enter confidential or sensitive personal data in AI features. See the <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">Gemini API terms</a>.</li>
-          <li><strong>ComPDF (reading documents)</strong>: the PDF or image you upload. ComPDF says it deletes files within two days. The extracted text is then sent to Gemini. See the <a href="https://www.compdf.com/privacy-policy" rel="noopener">ComPDF privacy policy</a>.</li>
-          <li><strong>Vercel (hosting)</strong>: connection records such as IP address and browser type, as with any website. AI and document content passes through but we do not store it. See the <a href="https://vercel.com/legal/privacy-policy" rel="noopener">Vercel privacy notice</a>.</li>
-          <li><strong>Frankfurter (exchange rates)</strong>: opening the site requests rates from <a href="https://frankfurter.dev" rel="noopener">frankfurter.dev</a>, which sees your IP address but receives no customer data.</li>
-          <li><strong>Voice input</strong>: when you use it, your browser's maker processes the audio. Chrome, for example, sends it to Google.</li>
-        </ul>
+          </section>
+          <section id="en-sharing">
+          <h2>When data is shared with others</h2>
+  <p>These services receive only what the feature needs:</p>
+        <dl>
+            <div><dt>Google Gemini (AI features)</dt><dd>What you type and the related customer details, which may include names, companies, contact details, deal values and interaction notes. Under Google's terms, content sent on the free plan <strong>may be used by Google to improve its products and may be read by human reviewers</strong>; on a paid plan it is not used to improve products. We do not promise that this site uses a paid plan, so do not enter confidential or sensitive personal data in AI features. See the <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">Gemini API terms</a>.</dd></div>
+            <div><dt>ComPDF (reading documents)</dt><dd>The PDF or image you upload. ComPDF says it deletes files within two days. The extracted text is then sent to Gemini. See the <a href="https://www.compdf.com/privacy-policy" rel="noopener">ComPDF privacy policy</a>.</dd></div>
+            <div><dt>Vercel (hosting)</dt><dd>Connection records such as IP address and browser type, as with any website. AI and document content passes through but we do not store it. See the <a href="https://vercel.com/legal/privacy-policy" rel="noopener">Vercel privacy notice</a>.</dd></div>
+            <div><dt>Frankfurter (exchange rates)</dt><dd>Opening the site requests rates from <a href="https://frankfurter.dev" rel="noopener">frankfurter.dev</a>, which sees your IP address but receives no customer data.</dd></div>
+            <div><dt>Voice input</dt><dd>When you use it, your browser's maker processes the audio. Chrome, for example, sends it to Google.</dd></div>
+          </dl>
         <p>Apart from this, or where the law requires it, we do not give your data to anyone.</p>
-        <h2>Limits on using Google user data</h2>
-        <p>Pulse CRM's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>. The data is used only to provide features you can see. It is not sold, not used for advertising and not used to judge credit or lending. The developer cannot read the files on your Drive.</p>
-        <h2>Your customers' personal data</h2>
-        <p>You decide on, and are responsible for, the customer data you enter. Make sure you are allowed to keep it, and that you may pass it to the services above before using AI or reading a document.</p>
-        <h2>Deleting data and removing access</h2>
-        <ul>
-          <li><strong>Sign out</strong>: Pulse CRM removes the customers and sign-in details from this browser. If the browser ever held damaged data that could not be read, a backup of it stays until you clear this site's browsing data.</li>
-          <li><strong>Delete your customers</strong>: delete the "Pulse CRM" folder on Google Drive, then empty the trash.</li>
-          <li><strong>Remove access</strong>: remove Pulse CRM under <a href="https://myaccount.google.com/connections" rel="noopener">third-party connections in your Google Account</a>. The files on your Drive stay until you delete them.</li>
-        </ul>
+          </section>
+          <section id="en-limits">
+          <h2>Limits on using Google user data</h2>
+  <p>Pulse CRM's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>. The data is used only to provide features you can see. It is not sold, not used for advertising and not used to judge credit or lending. The developer cannot read the files on your Drive.</p>
+          </section>
+          <section id="en-customers">
+          <h2>Your customers' personal data</h2>
+  <p>You decide on, and are responsible for, the customer data you enter. Make sure you are allowed to keep it, and that you may pass it to the services above before using AI or reading a document.</p>
+          </section>
+          <section id="en-delete">
+          <h2>Deleting data and removing access</h2>
+  <dl>
+            <div><dt>Sign out</dt><dd>Pulse CRM removes the customers and sign-in details from this browser. If the browser ever held damaged data that could not be read, a backup of it stays until you clear this site's browsing data.</dd></div>
+            <div><dt>Delete your customers</dt><dd>Delete the "Pulse CRM" folder on Google Drive, then empty the trash.</dd></div>
+            <div><dt>Remove access</dt><dd>Remove Pulse CRM under <a href="https://myaccount.google.com/connections" rel="noopener">third-party connections in your Google Account</a>. The files on your Drive stay until you delete them.</dd></div>
+          </dl>
         <p>We keep no copy of your data, so there is nothing you need to ask us to delete.</p>
-        <h2>Security</h2>
-        <p>All connections are encrypted with HTTPS. The files on Google Drive are protected by your Google account, so we suggest turning on 2-Step Verification. Sign out after using a shared computer.</p>
-        <h2>Age</h2>
-        <p>Pulse CRM is a work tool for people aged 18 or over.</p>
-        <h2>Changes and contact</h2>
-        <p>If the way we use data changes, we update this page and its date first. If a new Google permission is needed, you will be asked again.</p>
+          </section>
+          <section id="en-security">
+          <h2>Security</h2>
+  <p>All connections are encrypted with HTTPS. The files on Google Drive are protected by your Google account, so we suggest turning on 2-Step Verification. Sign out after using a shared computer.</p>
+          </section>
+          <section id="en-age">
+          <h2>Age</h2>
+  <p>Pulse CRM is a work tool for people aged 18 or over.</p>
+          </section>
+          <section id="en-contact">
+          <h2>Changes and contact</h2>
+  <p>If the way we use data changes, we update this page and its date first. If a new Google permission is needed, you will be asked again.</p>
         <p>For questions, <a href="https://github.com/chienchitung/pulse-crm-ai/issues" rel="noopener">open an issue on GitHub</a>. Issues are public, so please leave out customer data.</p>
+          </section>
+          </div>
+        </div>
       </article>
     </main>
+    <footer class="app-sidebar bg-background only-zh">
+      <div class="wrap py-10 md:py-14 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[minmax(0,1fr)_12rem_12rem]">
+        <div class="col-span-2 md:col-span-1">
+          <p class="flex items-center gap-2.5 font-semibold"><img src="/pulse-logo.svg" alt="" class="w-8 h-8" />Pulse CRM</p>
+          <p class="mt-3 text-sm text-text-secondary leading-relaxed max-w-xs">給獨立業務使用的客戶管理工具。資料存在你自己的 Google Drive。</p>
+        </div>
+        <nav aria-labelledby="footer-product-zh">
+          <h2 id="footer-product-zh" class="text-sm font-semibold">功能</h2>
+          <ul class="footer-links">
+            <li><a href="/#home-today">今日工作台</a></li>
+            <li><a href="/#home-calendar">行事曆</a></li>
+            <li><a href="/#home-data">資料存放</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="footer-support-zh">
+          <h2 id="footer-support-zh" class="text-sm font-semibold">支援</h2>
+          <ul class="footer-links">
+            <li><a href="#zh" aria-current="page">隱私權政策</a></li>
+            <li><a href="https://github.com/chienchitung/pulse-crm-ai/issues" rel="noopener">回報問題</a></li>
+            <li><a href="https://myaccount.google.com/connections" rel="noopener">管理 Google 授權</a></li>
+          </ul>
+        </nav>
+      </div>
+      <p class="wrap pb-8 text-sm text-text-secondary">© 2026 Pulse CRM</p>
+    </footer>
+    <footer class="app-sidebar bg-background only-en" lang="en">
+      <div class="wrap py-10 md:py-14 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[minmax(0,1fr)_12rem_12rem]">
+        <div class="col-span-2 md:col-span-1">
+          <p class="flex items-center gap-2.5 font-semibold"><img src="/pulse-logo.svg" alt="" class="w-8 h-8" />Pulse CRM</p>
+          <p class="mt-3 text-sm text-text-secondary leading-relaxed max-w-xs">A customer list for salespeople who work on their own. Saved to your own Google Drive.</p>
+        </div>
+        <nav aria-labelledby="footer-product-en">
+          <h2 id="footer-product-en" class="text-sm font-semibold">Product</h2>
+          <ul class="footer-links">
+            <li><a href="/#home-today">Today</a></li>
+            <li><a href="/#home-calendar">Calendar</a></li>
+            <li><a href="/#home-data">Your data</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="footer-support-en">
+          <h2 id="footer-support-en" class="text-sm font-semibold">Help</h2>
+          <ul class="footer-links">
+            <li><a href="#en" aria-current="page">Privacy policy</a></li>
+            <li><a href="https://github.com/chienchitung/pulse-crm-ai/issues" rel="noopener">Report a problem</a></li>
+            <li><a href="https://myaccount.google.com/connections" rel="noopener">Manage Google access</a></li>
+          </ul>
+        </nav>
+      </div>
+      <p class="wrap pb-8 text-sm text-text-secondary">© 2026 Pulse CRM</p>
+    </footer>
   </body>
 </html>
