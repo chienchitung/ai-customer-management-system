@@ -50,7 +50,7 @@ function ReminderSetting({ enabled, onChange, zh }: { enabled: boolean; onChange
   return (
     <Row inline title={label} note={<>
       <ul className="list-disc pl-5 space-y-1">{items.map(i => <li key={i}>{i}</li>)}</ul>
-      <p className="mt-2">{zh ? 'Pulse CRM 的網頁需要開著才能提醒。' : 'Pulse CRM must be open in a tab.'}</p>
+      <p className="mt-2">{zh ? 'PulseCRM AI 的網頁需要開著才能提醒。' : 'PulseCRM AI must be open in a tab.'}</p>
       {!supported && <p className="mt-2 text-text-primary">{zh ? '此瀏覽器不支援桌面通知。' : 'This browser does not support desktop notifications.'}</p>}
       {supported && permission === 'denied' && <p className="mt-2 text-rose-600 dark:text-rose-400">{zh ? '通知已被瀏覽器封鎖，請在瀏覽器的網站設定中允許通知。' : 'Notifications are blocked. Allow them in your browser\'s site settings.'}</p>}
     </>}>

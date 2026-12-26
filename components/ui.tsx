@@ -80,3 +80,5 @@ export function Tabs<K extends string>({ tabs, active, onChange, label }: { tabs
     </div>
   );
 }
+
+export const Wordmark: React.FC = () => <span className="whitespace-nowrap">PulseCRM <span className="font-normal text-text-secondary">AI</span></span>;

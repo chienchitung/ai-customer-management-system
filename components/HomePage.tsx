@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { Wordmark } from './ui';
 import { t } from '../localization';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { privacyUrl, type DriveActions } from './DriveAccount';
@@ -12,7 +13,7 @@ const DATA = ['where', 'who', 'ai'] as const;
 const WRAP = 'max-w-[76rem] mx-auto px-5 md:px-8';
 const H2 = 'text-2xl md:text-[2.5rem] font-semibold tracking-tight leading-snug md:leading-tight [text-wrap:balance] [word-break:keep-all] [overflow-wrap:anywhere]';
 
-/** The public page: what Pulse CRM does, where the data goes, and signing in. */
+/** The public page: what PulseCRM AI does, where the data goes, and signing in. */
 export const HomePage: React.FC<{ actions: DriveActions; language: Language; onToggleLanguage: () => void }> = ({ actions, language, onToggleLanguage }) => {
   const still = useMediaQuery('(prefers-reduced-motion: reduce)');
   const privacy = privacyUrl(language);
@@ -23,7 +24,7 @@ export const HomePage: React.FC<{ actions: DriveActions; language: Language; onT
     <div className="min-h-screen bg-background text-text-primary">
       <header className="app-sidebar sticky top-0 z-30 bg-background">
         <div className={`${WRAP} h-16 flex items-center gap-1`}>
-          <a href="/" className="flex items-center gap-2.5 font-semibold mr-auto whitespace-nowrap"><img src="/pulse-logo.svg" alt="" className="w-8 h-8" />Pulse CRM</a>
+          <a href="/" className="flex items-center gap-2.5 font-semibold mr-auto whitespace-nowrap"><img src="/pulse-logo.svg" alt="" className="w-8 h-8" /><Wordmark /></a>
           <a href="#home-today" className="btn btn-ghost hidden md:inline-flex">{t('home.nav.product', language)}</a>
           <a href="#home-data" className="btn btn-ghost hidden md:inline-flex">{t('home.nav.data', language)}</a>
           <button onClick={onToggleLanguage} lang={language === 'en' ? 'zh-Hant' : 'en'} className="btn btn-ghost sm:mr-2">{language === 'en' ? '中文' : 'English'}</button>
@@ -85,7 +86,7 @@ export const HomePage: React.FC<{ actions: DriveActions; language: Language; onT
       <footer className="app-sidebar bg-background">
         <div className={`${WRAP} py-10 md:py-14 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[minmax(0,1fr)_12rem_12rem]`}>
           <div className="col-span-2 md:col-span-1">
-            <p className="flex items-center gap-2.5 font-semibold"><img src="/pulse-logo.svg" alt="" className="w-8 h-8" />Pulse CRM</p>
+            <p className="flex items-center gap-2.5 font-semibold"><img src="/pulse-logo.svg" alt="" className="w-8 h-8" /><Wordmark /></p>
             <p className="mt-3 text-sm text-text-secondary leading-relaxed max-w-xs">{t('home.footer.about', language)}</p>
           </div>
           <nav aria-labelledby="footer-product">
@@ -105,7 +106,7 @@ export const HomePage: React.FC<{ actions: DriveActions; language: Language; onT
             </ul>
           </nav>
         </div>
-        <p className={`${WRAP} pb-8 text-sm text-text-secondary`}>© 2026 Pulse CRM</p>
+        <p className={`${WRAP} pb-8 text-sm text-text-secondary`}>© 2026 PulseCRM AI</p>
       </footer>
     </div>
   );

@@ -3,6 +3,7 @@ import { Drive, DriveError, DriveFile } from './drive';
 import { exportJSON, readCustomers } from './storage';
 import { mergeRemote, snapshotOf } from './sync';
 
+// The names on Drive stay as they were, so data saved before the product was renamed is still found.
 const FOLDER_NAME = 'Pulse CRM';
 const FILE_NAME = 'Pulse CRM 客戶資料.json';
 const BACKUP_PREFIX = 'Pulse CRM 備份 ';

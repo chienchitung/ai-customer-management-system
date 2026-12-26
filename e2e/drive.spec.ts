@@ -206,7 +206,7 @@ test('the public page explains the app and links to a privacy policy that needs 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('客戶管理工具');
-  await expect(page.getByText('Pulse CRM 可以記錄客戶')).toBeVisible();
+  await expect(page.getByText('PulseCRM AI 可以記錄客戶')).toBeVisible();
   await expect(signInButton(page)).toBeInViewport();
   // Without motion the example shows its result at once, and there is nothing to pause.
   await expect(page.getByRole('listitem').filter({ hasText: '寄報價單' }).locator('> div')).toHaveCSS('opacity', '1');
@@ -224,7 +224,7 @@ test('the public page explains the app and links to a privacy policy that needs 
   const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, baseURL: DRIVE_URL });
   const policy = await plain.newPage();
   await policy.goto('/privacy/');
-  await expect(policy.locator('h1')).toHaveText(['Pulse CRM 隱私權政策', 'Pulse CRM Privacy Policy']);
+  await expect(policy.locator('h1')).toHaveText(['PulseCRM AI 隱私權政策', 'PulseCRM AI Privacy Policy']);
   // One language at a time, also after following a link inside the English text.
   await expect(policy.getByText('資料存在哪裡')).toBeVisible();
   await expect(policy.getByText('Where data is stored')).toBeHidden();
@@ -243,7 +243,7 @@ test('the public page explains the app and links to a privacy policy that needs 
   await page.getByRole('contentinfo').getByRole('link', { name: 'Your data' }).click();
   await expect(page.getByRole('heading', { name: 'Your customers stay on your own Google Drive' })).toBeInViewport();
   await page.goto('/privacy/');
-  await page.getByRole('link', { name: 'Pulse CRM', exact: true }).click();
+  await page.getByRole('link', { name: 'PulseCRM AI', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sign in with Google' }).first()).toBeVisible();
 });
 
