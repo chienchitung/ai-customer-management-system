@@ -298,7 +298,7 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
 
   const outcomeCustomer = outcomeFor ? customers.find(c => c.id === outcomeFor.customerId) : undefined;
   const closeTarget = closePrompt ? customers.find(c => c.id === closePrompt.id) ?? null : null;
-  const toggleTheme = () => updatePrefs({ theme: theme === 'light' ? 'dark' : 'light' });
+  const toggleTheme = () => updatePrefs({ theme: document.documentElement.classList.contains('dark') ? 'light' : 'dark' });
   const toggleLanguage = () => updatePrefs({ language: language === 'en' ? 'zh' : 'en' });
 
   const paletteActions = [
@@ -313,8 +313,8 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
   ];
 
   const settingsProps = {
-    language, userEmail: userEmail ?? drive.account?.email ?? null,
-    onOpenSettings: setSettingsSection,
+    language, userEmail: userEmail ?? drive.account?.email ?? null, userName: drive.account?.name, userPhoto: drive.account?.photo, driveLink: drive.account?.link,
+    onOpenSettings: () => setSettingsSection('account'),
     onShowShortcuts: () => setIsShortcutsOpen(true),
     onSignOut: drive.account ? driveActions.signOut : onSignOut,
   };

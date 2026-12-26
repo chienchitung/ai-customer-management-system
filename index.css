@@ -189,3 +189,45 @@ body { margin: 0; background: rgb(var(--color-background)); }
 }
 @keyframes sheetIn { from { transform: translateY(24px); opacity: 0; } }
 @media (max-width: 639px) { .sheet { animation: sheetIn .2s ease-out; } }
+
+/* ---------- Public home page: slips on a desk, and the list they end up in ---------- */
+
+.desk-slip, .desk-list { background: #fff; color: #141c1a; }
+.desk-slip {
+  position: absolute; width: min(19rem, 82%); padding: 1rem 1.15rem 1.15rem; border-radius: 2px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 10px 24px rgb(0 0 0 / .25);
+  transform: rotate(var(--turn)); transition: transform .5s cubic-bezier(.2, .8, .2, 1), filter .4s;
+}
+.desk-slips { position: relative; height: 26.5rem; }
+.desk-slip-0 { left: 0; top: 0; --turn: -3deg; background: #fdf6dc; }
+.desk-slip-1 { right: 0; top: 4.5rem; --turn: 2deg; }
+.desk-slip-2 { left: 2%; top: 9.75rem; --turn: 1.5deg; }
+.desk-slip-3 { right: 4%; top: 15rem; --turn: -2deg; background: #eef2f1; }
+.desk-slip.is-read { z-index: 10; transform: rotate(0) scale(1.05); }
+.desk-slip.is-done { filter: brightness(.72); }
+/* A highlighter stroke from left to right, also across line breaks. */
+.desk-slip mark {
+  color: inherit; padding: .1em 0; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: linear-gradient(#ffde59, #ffde59) no-repeat 0 / 0% 100%; transition: background-size .7s .35s cubic-bezier(.4, 0, .3, 1);
+}
+.desk-slip mark.is-on { background-size: 100% 100%; }
+.desk-list { padding: 1.25rem 1.25rem .5rem; border-radius: 6px; }
+.desk-row { opacity: 0; }
+.desk-row.is-filed { opacity: 1; transition: opacity .3s .7s; }
+.desk-pause { position: absolute; right: 0; bottom: -3.5rem; }
+@media (min-width: 900px) {
+  .desk { display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: 4rem; align-items: center; }
+  .desk-slips { height: 27rem; }
+  .desk-slip { width: 19.5rem; }
+  .desk-slip-2 { left: 3rem; top: 12.5rem; }
+  .desk-slip-3 { right: 2rem; top: 16.5rem; }
+}
+
+/* The heartbeat from the logo, drawn as the end of the page scrolls into view. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    @keyframes homePulse { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    .home-pulse { view-timeline: --pulse; }
+    .home-pulse path { stroke-dasharray: 1; animation: homePulse linear both; animation-timeline: --pulse; animation-range: entry 20% contain 60%; }
+  }
+}

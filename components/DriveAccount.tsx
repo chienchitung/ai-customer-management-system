@@ -3,7 +3,7 @@ import { t, tf } from '../localization';
 import type { DriveSync } from '../hooks/useDriveSync';
 import { useConfirm } from './ConfirmDialog';
 import { useToast } from './Toast';
-import { Avatar } from './ui';
+import { AccountPhoto } from './ui';
 import { todayISO } from '../lib/dates';
 import { downloadFile, exportJSON } from '../lib/storage';
 
@@ -62,22 +62,31 @@ export const DriveBanner: React.FC<{ drive: DriveSync; actions: DriveActions; la
 export const DriveSettings: React.FC<{ drive: DriveSync; actions: DriveActions; language: Language }> = ({ drive, actions, language }) => {
   const { account, status } = drive;
   if (!account) return <p className="rounded-lg bg-secondary p-4 text-sm text-text-secondary">{t('drive.unavailable', language)}</p>;
+  const working = status === 'saved' || status === 'syncing';
   return (
-    <div className="rounded-lg border border-border p-4 space-y-4">
-      <div className="flex items-center gap-3">
-        <Avatar name={account.email} />
-        <div className="min-w-0"><p className="font-medium truncate">{account.email}</p>
-          <p className="text-sm text-text-secondary">{t(status === 'expired' ? 'drive.expired' : status === 'saved' || status === 'syncing' ? `drive.${status}` : `drive.problems.${status}`, language)}
-            {status === 'saved' && account.syncedAt && ` · ${new Date(account.syncedAt).toLocaleString(language === 'zh' ? 'zh-TW' : 'en-US', { dateStyle: 'short', timeStyle: 'short' })}`}</p></div>
+    <div>
+      <div className="flex items-center gap-4">
+        <AccountPhoto size="lg" name={account.name || account.email} photo={account.photo} />
+        <div className="min-w-0 flex-grow">
+          {account.name && <p className="text-lg font-semibold truncate">{account.name}</p>}
+          <p className={`truncate ${account.name ? 'text-sm text-text-secondary' : 'font-semibold'}`}>{account.email}</p>
+        </div>
+        <button onClick={actions.signOut} disabled={actions.busy} className="btn btn-secondary">{t('settings.signOut', language)}</button>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {status === 'expired'
-          ? <button onClick={actions.connect} disabled={actions.busy} className="btn btn-primary">{t('drive.reconnect', language)}</button>
-          : <button onClick={() => void drive.sync()} disabled={status === 'syncing'} className="btn btn-secondary">{t('drive.syncNow', language)}</button>}
-        {account.link && <a href={account.link} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">{t('drive.open', language)}</a>}
-        <button onClick={actions.signOut} disabled={actions.busy} className="btn btn-ghost">{t('settings.signOut', language)}</button>
+      <p className="mt-3 text-sm text-text-secondary">{t('drive.profileNote', language)}</p>
+      <div className="mt-6 pt-5 border-t border-border flex flex-col lg:flex-row lg:items-start justify-between gap-x-8 gap-y-3">
+        <div className="min-w-0 max-w-md">
+          <h3 className="text-sm font-semibold">Google Drive</h3>
+          <p className={`mt-1 text-sm ${working ? 'text-text-secondary' : 'text-amber-700 dark:text-amber-400'}`}>{t(status === 'expired' ? 'drive.expired' : working ? `drive.${status}` : `drive.problems.${status}`, language)}
+            {status === 'saved' && account.syncedAt && ` · ${new Date(account.syncedAt).toLocaleString(language === 'zh' ? 'zh-TW' : 'en-US', { dateStyle: 'short', timeStyle: 'short' })}`}</p>
+        </div>
+        <div className="flex flex-wrap gap-2 flex-shrink-0">
+          {status === 'expired'
+            ? <button onClick={actions.connect} disabled={actions.busy} className="btn btn-primary">{t('drive.reconnect', language)}</button>
+            : <button onClick={() => void drive.sync()} disabled={status === 'syncing'} className="btn btn-secondary">{t('drive.syncNow', language)}</button>}
+          {account.link && <a href={account.link} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">{t('drive.open', language)}</a>}
+        </div>
       </div>
-      <p className="text-xs text-text-secondary">{t('drive.details', language)} <a href={privacyUrl(language)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{t('home.privacy', language)}</a></p>
     </div>
   );
 };

@@ -21,7 +21,7 @@ class FakeDrive implements Drive {
     this.files.push(f);
     return f;
   }
-  async user() { return { id: 'u', email: 'u@example.com' }; }
+  async user() { return { name: '', photo: '', id: 'u', email: 'u@example.com' }; }
   async get(id: string) { this.calls.push('get'); const hook = this.beforeWrite; this.beforeWrite = undefined; hook?.(); const f = this.files.find(x => x.id === id && !x.trashed); return f ? { ...f } : null; }
   async list(kind: string) { return this.files.filter(f => f.kind === kind && !f.trashed).map(f => ({ ...f })); }
   async read(id: string) { this.calls.push('read'); return this.files.find(f => f.id === id)!.content; }

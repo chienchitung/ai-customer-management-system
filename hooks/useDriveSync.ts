@@ -16,7 +16,7 @@ const SAVE_DELAY_MS = 1500;
 const CHECK_EVERY_MS = 60_000;
 
 export type DriveStatus = 'syncing' | 'saved' | 'expired' | Exclude<DriveProblem, 'auth'>;
-export type DriveAccount = { id: string; email: string; fileId?: string; link?: string; backupDay?: string; syncedAt?: string };
+export type DriveAccount = { id: string; email: string; name?: string; photo?: string; fileId?: string; link?: string; backupDay?: string; syncedAt?: string };
 export type ConnectProblem = SignInProblem | 'wrongAccount' | DriveProblem;
 
 const read = <T,>(key: string): T | null => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
@@ -70,7 +70,11 @@ export const useDriveSync = (customers: Customer[], setCustomers: React.Dispatch
     }
     if (!isSynced()) setStatus('syncing');
     try {
-      const result = await syncWithDrive(driveClient(token), { fileId: acc.fileId, base: known, local, today: todayISO(), backupDay: acc.backupDay });
+      const drive = driveClient(token);
+      // Accounts signed in before the name and photo were kept. The sync does not depend on it.
+      const user = acc.photo === undefined ? await drive.user().catch(() => null) : null;
+      const profile = user?.id === acc.id ? { name: user.name, photo: user.photo } : {};
+      const result = await syncWithDrive(drive, { fileId: acc.fileId, base: known, local, today: todayISO(), backupDay: acc.backupDay });
       if (read<DriveAccount>(ACCOUNT_KEY)?.id !== acc.id) return; // signed out meanwhile
       base.current = result.base;
       setUnsavedBase(result.base);
@@ -79,7 +83,7 @@ export const useDriveSync = (customers: Customer[], setCustomers: React.Dispatch
         const started = known ? local : latest.current;
         setCustomers(now => mergeRemote(snapshotOf(started), now, result.base.customers));
       }
-      saveAccount({ ...acc, fileId: result.file.id, link: result.file.webViewLink, backupDay: result.backupDay, syncedAt: new Date().toISOString() });
+      saveAccount({ ...acc, ...profile, fileId: result.file.id, link: result.file.webViewLink, backupDay: result.backupDay, syncedAt: new Date().toISOString() });
       setStatus('saved');
     } catch (err) {
       const problem = problemOf(err);
@@ -163,6 +167,7 @@ export const useDriveSync = (customers: Customer[], setCustomers: React.Dispatch
         // Another account's Drive must not receive this one's customers.
         if (known.id !== user.id) return 'wrongAccount';
         saveToken(token);
+        saveAccount({ ...(read<DriveAccount>(ACCOUNT_KEY) ?? known), ...user });
         setStatusState('syncing');
         if (isLeader.current) await sync(); // otherwise the syncing tab notices the new token
         return null;
@@ -175,7 +180,7 @@ export const useDriveSync = (customers: Customer[], setCustomers: React.Dispatch
       base.current = null;
       saveToken(token);
       setStatus('syncing');
-      saveAccount({ id: user.id, email: user.email });
+      saveAccount(user);
       return null;
     } catch (err) { return problemOf(err); }
   }, [saveAccount, setCustomers, setStatus, sync]);

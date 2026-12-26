@@ -1,4 +1,4 @@
-import { Cloud, CloudOff, Monitor, MoreHorizontal } from 'lucide-react';
+import { CircleHelp, Cloud, CloudOff, LogOut, Monitor, MoreHorizontal, Settings } from 'lucide-react';
 import { NavIcon } from './Shell';
 import React from 'react';
 import { DropdownMenu as Menu } from 'radix-ui';
@@ -6,11 +6,11 @@ import { t } from '../localization';
 import { SyncStatus } from '../hooks/useCustomerStore';
 import type { DriveStatus } from '../hooks/useDriveSync';
 import { CheckIcon, PlusIcon } from './icons';
-import { Avatar } from './ui';
+import { AccountPhoto } from './ui';
 
 type Language = 'en' | 'zh';
 export interface MenuItem { label: string; onClick: () => void; danger?: boolean; }
-export type SettingsSection = 'account' | 'preferences' | 'integrations' | 'data';
+export type SettingsSection = 'account' | 'preferences' | 'notifications' | 'integrations' | 'data';
 
 export const SyncBadge: React.FC<{ status: SyncStatus; drive?: DriveStatus; onRetry: () => void; language: Language }> = ({ status, drive, onRetry, language }) => {
   if (drive) {
@@ -23,20 +23,18 @@ export const SyncBadge: React.FC<{ status: SyncStatus; drive?: DriveStatus; onRe
 };
 
 export const SettingsMenu: React.FC<{
-  language: Language; userEmail: string | null;
-  onOpenSettings: (section: SettingsSection) => void;
+  language: Language; userEmail: string | null; userName?: string; userPhoto?: string;
+  /** The customer file on the user's Drive, once there is one. */
+  driveLink?: string;
+  onOpenSettings: () => void;
   onShowShortcuts: () => void; onSignOut: () => void;
   variant?: 'icon' | 'account';
-}> = ({ language, userEmail, onOpenSettings, onShowShortcuts, onSignOut, variant = 'icon' }) => {
+}> = ({ language, userEmail, userName, userPhoto, driveLink, onOpenSettings, onShowShortcuts, onSignOut, variant = 'icon' }) => {
   const zh = language === 'zh';
-  const name = userEmail?.split('@')[0] || (zh ? '本機模式' : 'Local mode');
-  const identity = userEmail ? <Avatar name={name} size="sm" /> : <span className="w-8 h-8 rounded-md bg-secondary flex items-center justify-center" aria-hidden="true"><Monitor className="w-5 h-5" /></span>;
-  const entries: [SettingsSection, string][] = [
-    ['account', zh ? '帳號資訊' : 'Account'],
-    ['preferences', zh ? '外觀與語言' : 'Appearance & language'],
-    ['integrations', zh ? '整合服務' : 'Integrations'],
-    ['data', zh ? '資料管理' : 'Data management'],
-  ];
+  const name = userName || userEmail?.split('@')[0] || (zh ? '本機模式' : 'Local mode');
+  const identity = userEmail ? <AccountPhoto name={name} photo={userPhoto} /> : <span className="w-8 h-8 rounded-md bg-secondary flex items-center justify-center" aria-hidden="true"><Monitor className="w-5 h-5" /></span>;
+  const item = 'flex items-center gap-3 px-3 py-2.5 text-sm rounded-md cursor-pointer outline-none data-[highlighted]:bg-secondary';
+  const icon = 'w-4 h-4 text-text-secondary';
   return <Menu.Root>
     <Menu.Trigger asChild>
       <button className={variant === 'account' ? 'w-full flex items-center gap-3 p-2 rounded-lg hover:bg-secondary text-left' : 'btn btn-ghost btn-icon'} aria-label={variant === 'account' ? undefined : (zh ? '帳號與設定' : 'Account & settings')} title={zh ? '帳號與設定' : 'Account & settings'}>
@@ -47,12 +45,12 @@ export const SettingsMenu: React.FC<{
     </Menu.Trigger>
     <Menu.Portal>
       <Menu.Content side={variant === 'account' ? 'right' : 'bottom'} align="end" sideOffset={8} collisionPadding={12} className="z-[100] w-64 max-w-[calc(100vw-24px)] rounded-lg border border-border bg-surface p-1.5 text-text-primary shadow-xl outline-none">
-        <Menu.Label className="px-2 py-3"><span className="block text-sm font-semibold">{name}</span><span className="block text-xs text-text-secondary truncate">{userEmail || (zh ? '尚未登入雲端帳號' : 'No cloud account signed in')}</span></Menu.Label>
+        <Menu.Label className="px-3 py-2.5 flex items-center gap-3">{identity}<span className="min-w-0"><span className="block text-sm font-semibold truncate">{name}</span><span className="block text-xs text-text-secondary truncate">{userEmail || (zh ? '尚未登入雲端帳號' : 'No cloud account signed in')}</span></span></Menu.Label>
         <Menu.Separator className="h-px bg-border my-1" />
-        {entries.map(([section, label]) => <Menu.Item key={section} onSelect={() => onOpenSettings(section)} className="px-3 py-2.5 text-sm rounded-md cursor-pointer outline-none data-[highlighted]:bg-secondary">{label}</Menu.Item>)}
-        <Menu.Separator className="h-px bg-border my-1" />
-        <Menu.Item onSelect={onShowShortcuts} className="px-3 py-2.5 text-sm rounded-md cursor-pointer outline-none data-[highlighted]:bg-secondary">{zh ? '說明與快捷鍵' : 'Help & shortcuts'}</Menu.Item>
-        {userEmail && <><Menu.Separator className="h-px bg-border my-1" /><Menu.Item onSelect={onSignOut} className="px-3 py-2.5 text-sm text-rose-600 rounded-md cursor-pointer outline-none data-[highlighted]:bg-secondary">{t('settings.signOut', language)}</Menu.Item></>}
+        <Menu.Item onSelect={onOpenSettings} className={item}><Settings className={icon} aria-hidden="true" />{zh ? '設定' : 'Settings'}</Menu.Item>
+        {driveLink && <Menu.Item asChild className={item}><a href={driveLink} target="_blank" rel="noopener noreferrer"><Cloud className={icon} aria-hidden="true" />{t('drive.open', language)}</a></Menu.Item>}
+        <Menu.Item onSelect={onShowShortcuts} className={item}><CircleHelp className={icon} aria-hidden="true" />{zh ? '說明與快捷鍵' : 'Help & shortcuts'}</Menu.Item>
+        {userEmail && <><Menu.Separator className="h-px bg-border my-1" /><Menu.Item onSelect={onSignOut} className={item}><LogOut className={icon} aria-hidden="true" />{t('settings.signOut', language)}</Menu.Item></>}
       </Menu.Content>
     </Menu.Portal>
   </Menu.Root>;

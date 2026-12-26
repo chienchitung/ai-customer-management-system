@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ConfirmProvider } from './components/ConfirmDialog';
 import AuthScreen from './components/AuthScreen';
+import { useMediaQuery } from './hooks/useMediaQuery';
 import { useAuth } from './hooks/useAuth';
 import { GmailProvider, useGmailState } from './hooks/useGmail';
 import { isCloud } from './lib/supabase';
@@ -16,12 +17,13 @@ const App: React.FC = () => {
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
   const updatePrefs = useCallback((patch: Partial<Prefs>) => setPrefs(p => ({ ...p, ...patch })), []);
   const { language, theme } = prefs;
+  const systemDark = useMediaQuery('(prefers-color-scheme: dark)');
 
   useEffect(() => savePrefs(prefs), [prefs]);
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && systemDark));
     document.documentElement.lang = language === 'zh' ? 'zh-Hant' : 'en';
-  }, [theme, language]);
+  }, [theme, systemDark, language]);
 
   const refreshGmail = useRef<(() => void) | undefined>(undefined);
   const auth = useAuth(() => refreshGmail.current?.());
