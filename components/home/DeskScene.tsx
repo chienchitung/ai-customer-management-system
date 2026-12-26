@@ -47,7 +47,7 @@ export const DeskScene: React.FC<{ language: Language; still: boolean }> = ({ la
 
   useEffect(() => {
     if (!running) return;
-    const timer = setTimeout(() => setStep(s => (s < LAST ? s + 1 : 0)), step === LAST ? HOLD_MS : step === 0 ? 700 : step % 2 ? READ_MS : FILE_MS);
+    const timer = setTimeout(() => setStep(s => (s < LAST ? s + 1 : 0)), step === LAST ? HOLD_MS : step === 0 ? 1900 : step % 2 ? READ_MS : FILE_MS);
     return () => clearTimeout(timer);
   }, [running, step]);
 

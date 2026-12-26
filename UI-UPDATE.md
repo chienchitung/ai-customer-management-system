@@ -1,4 +1,4 @@
-# Pulse CRM UI 更新
+# PulseCRM AI UI 更新
 
 本版延續 Pulse 品牌及原生 SVG Logo，完成一般使用者操作審查所發現的問題。
 

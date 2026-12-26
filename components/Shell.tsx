@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { Customer } from '../types';
 import { t } from '../localization';
-import { Avatar, StatusBadge } from './ui';
+import { Avatar, StatusBadge, Wordmark } from './ui';
 import { SearchIcon, PlusIcon, PasteIcon, DocumentIcon } from './icons';
 
 import { CircleCheck, CalendarDays, Users, ChartNoAxesColumn, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
@@ -61,7 +61,7 @@ export const Sidebar: React.FC<{
     <aside className={`app-sidebar hidden md:flex ${collapsed ? 'w-16' : 'w-56'} transition-[width] duration-200 flex-shrink-0 flex-col px-2.5 py-3 gap-3`} aria-label={t('settings.menu', language)}>
       <div className={`flex items-center gap-2.5 h-9 flex-shrink-0 [@media(max-height:500px)]:hidden ${collapsed ? 'justify-center' : 'pl-2'}`}>
         {(!collapsed || !onToggle) && <img src="/pulse-logo.svg" alt="" className="w-7 h-7 flex-shrink-0" aria-hidden="true" />}
-        {!collapsed && <span className="flex-grow font-semibold text-[15px]">Pulse CRM</span>}
+        {!collapsed && <span className="flex-grow font-semibold text-[15px]"><Wordmark /></span>}
         {onToggle && <button onClick={onToggle} aria-expanded={!collapsed} aria-label={toggleLabel} title={toggleLabel} className="btn btn-ghost btn-icon">{collapsed ? <PanelLeftOpen className="w-[18px] h-[18px]" /> : <PanelLeftClose className="w-[18px] h-[18px]" />}</button>}
       </div>
 

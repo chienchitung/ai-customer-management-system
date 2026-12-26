@@ -21,7 +21,7 @@ export const useDueReminders = (customers: Customer[], enabled: boolean, languag
     if (!loaded) return;
     const check = () => {
       const due = buildWorkList(customers, todayISO()).filter(i => i.kind === 'overdue' || i.kind === 'dueToday');
-      document.title = due.length ? `(${due.length}) Pulse CRM` : 'Pulse CRM';
+      document.title = due.length ? `(${due.length}) PulseCRM AI` : 'PulseCRM AI';
       const today = todayISO();
       const ending = expiringProducts(customers, today, 7).filter(p => p.days >= 0);
       if (!enabled || (!due.length && !ending.length) || !notificationsSupported() || Notification.permission !== 'granted') return;
