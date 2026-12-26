@@ -25,7 +25,7 @@ import { todayISO } from '../lib/dates';
 import { buildWorkList } from '../lib/insights';
 import { createDemoCustomers, isDemoCustomer } from '../data/demo';
 import { Prefs, exportJSON, exportCSV, downloadFile, parseCustomers, takeUnreadableData } from '../lib/storage';
-import { CurrencyControls } from './Currency';
+import { CurrencyMenu } from './Currency';
 import { MeetingDraft, MeetingModal, MeetingOutcomeModal } from './calendar/MeetingModal';
 import { ErrorBoundary } from './ErrorBoundary';
 import { useCustomerActions } from '../hooks/useCustomerActions';
@@ -370,7 +370,7 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
           <h1 className="flex-grow min-w-0 text-lg md:text-xl font-semibold truncate">{pageTitle}</h1>
           <span className="hidden sm:inline md:hidden"><SyncBadge status={store.status} drive={drive.account ? drive.status : undefined} onRetry={store.retry} language={language} /></span>
           {/* The dashboard and settings show the full controls, with the rate details. */}
-          {(mainView === 'today' || mainView === 'management') && !settingsSection && <div className={`hidden mr-1 ${showBack ? 'lg:block' : 'md:block'}`}><CurrencyControls language={language} compact /></div>}
+          {(mainView === 'today' || mainView === 'management') && !settingsSection && <div className={`hidden mr-1 ${showBack ? 'lg:block' : 'md:block'}`}><CurrencyMenu language={language} /></div>}
           {mainView === 'management' && !settingsSection && viewToggle}
           {mainView === 'management' && !settingsSection && (
             <button
@@ -391,9 +391,6 @@ const WorkspaceView: React.FC<WorkspaceViewProps> = ({ prefs, updatePrefs, userE
             { label: t('capture.button', language), icon: <PasteIcon className="w-4 h-4" />, run: () => setIsCaptureOpen(true) },
             { label: t('docAgent.button', language), icon: <DocumentIcon className="w-4 h-4" />, run: () => setDocAgentFor(null) },
           ]} />
-          <button onClick={() => openAddModal()} className={`btn hidden md:inline-flex ${mainView === 'calendar' && !settingsSection ? 'btn-secondary' : 'btn-primary'}`} aria-label={t('addNewCustomer', language)} title={`${t('addNewCustomer', language)} (N)`}>
-            <PlusIcon className="w-4 h-4" /><span className="hidden sm:inline">{t('shell.newCustomer', language)}</span>
-          </button>
           <span className="md:hidden"><SettingsMenu {...settingsProps} /></span>
           <input ref={fileInput} type="file" accept="application/json,.json" className="hidden"
             onChange={e => { const f = e.target.files?.[0]; if (f) handleImport(f); e.target.value = ''; }} />

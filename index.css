@@ -3,57 +3,69 @@
 @tailwind utilities;
 
 /*
- * White paper, ink-green text, one accent. Pages are divided by rules and headings; boxes are
- * kept for things that float or take input. Colour carries meaning only: green acts, red is
- * late, amber is due. RGB triplets preserve Tailwind opacity support.
+ * Ink green on white, with one highlighter yellow. Every colour has a single job:
+ * ink acts, yellow says "here" (this page, this customer, today), blue is won, red is late.
+ * RGB triplets preserve Tailwind opacity support.
  */
 :root {
-  --color-sidebar: 17 38 29;
+  --color-sidebar: 16 32 28;
   --color-background: 255 255 255;
   --color-surface: 255 255 255;
-  --color-secondary: 242 244 241;
-  --color-border: 221 225 219;
-  --color-text-primary: 20 30 25;
-  --color-text-secondary: 88 98 92;
-  --color-primary: 13 113 52;
+  --color-secondary: 241 244 243;
+  --color-border: 217 223 221;
+  --color-text-primary: 20 28 26;
+  --color-text-secondary: 84 97 93;
+  --color-primary: 27 47 42;
   --color-on-primary: 255 255 255;
-  --chart-neutral: 88 98 92;
-  /* Categorical series for charts, validated (light surface): blue, orange, aqua. */
-  --viz-1: 42 120 214;
-  --viz-2: 235 104 52;
-  --viz-3: 27 175 122;
+  /* Solid marks in charts and the calendar: never yellow, so they can't be read as "here". */
+  --color-ink: 27 47 42;
+  --color-marker: 255 222 89;
+  --color-marker-soft: 255 243 194;
+  --color-on-marker: 16 32 28;
+  --color-won: 36 104 168;
+  --chart-neutral: 132 145 141;
+  /* Categorical series for charts, validated (light surface): blue, ochre, green. */
+  --viz-1: 36 104 168;
+  --viz-2: 191 125 0;
+  --viz-3: 0 128 95;
   color-scheme: light;
 }
 html.dark {
-  --color-sidebar: 10 18 14;
-  --color-background: 17 24 20;
-  --color-surface: 23 31 26;
-  --color-secondary: 34 44 38;
-  --color-border: 52 64 56;
-  --color-text-primary: 236 241 237;
-  --color-text-secondary: 163 176 168;
-  --color-primary: 110 205 147;
-  --color-on-primary: 10 26 17;
-  --chart-neutral: 163 176 168;
+  --color-sidebar: 10 20 17;
+  --color-background: 15 26 23;
+  --color-surface: 22 33 29;
+  --color-secondary: 33 47 42;
+  --color-border: 50 66 60;
+  --color-text-primary: 236 241 239;
+  --color-text-secondary: 163 177 173;
+  --color-primary: 255 222 89;
+  --color-on-primary: 16 32 28;
+  --color-ink: 205 217 212;
+  --color-marker-soft: 74 65 28;
+  --color-won: 86 144 197;
+  --chart-neutral: 132 145 141;
   /* Same hues stepped for the dark surface. */
-  --viz-1: 57 135 229;
-  --viz-2: 217 89 38;
-  --viz-3: 25 158 112;
+  --viz-1: 86 144 197;
+  --viz-2: 201 138 18;
+  --viz-3: 31 158 122;
   color-scheme: dark;
 }
 /* Always dark: everything inside it picks up these values. */
 .app-sidebar {
   --color-background: var(--color-sidebar);
-  --color-surface: 30 56 44;
-  --color-secondary: 30 56 44;
-  --color-border: 47 74 61;
-  --color-text-primary: 244 248 245;
-  --color-text-secondary: 172 190 180;
-  --color-primary: 134 217 165;
+  --color-surface: 30 50 45;
+  --color-secondary: 34 56 50;
+  --color-border: 47 74 67;
+  --color-text-primary: 255 255 255;
+  --color-text-secondary: 178 194 189;
+  --color-primary: 255 222 89;
+  --color-on-primary: 16 32 28;
   background: rgb(var(--color-sidebar));
   color: rgb(var(--color-text-primary));
   color-scheme: dark;
 }
+
+::selection { background: rgb(var(--color-marker)); color: rgb(var(--color-on-marker)); }
 
 html {
   font-family: 'IBM Plex Sans Variable', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif;
@@ -87,10 +99,13 @@ body { margin: 0; background: rgb(var(--color-background)); }
   .input {
     @apply w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-primary
       placeholder:text-text-secondary/70 outline-none transition
-      focus:border-primary focus:ring-2 focus:ring-primary/20;
+      focus:border-primary focus:ring-1 focus:ring-primary;
   }
 
   .kbd { @apply inline-flex items-center px-1.5 h-5 rounded border border-border bg-surface text-[11px] font-medium text-text-secondary; }
+
+  /* Highlighter: marks what is due today. */
+  .marked { background: rgb(var(--color-marker)); color: rgb(var(--color-on-marker)); padding: .05em .3em; border-radius: 3px; }
 
   .chip { @apply inline-flex items-center gap-1.5 text-xs font-medium text-text-primary whitespace-nowrap; }
 }

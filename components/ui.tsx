@@ -16,7 +16,7 @@ const STAGE_STEP: Record<CustomerStatus, number> = {
 export const StageMeter: React.FC<{ status: CustomerStatus }> = ({ status }) => (
   <span className="inline-flex gap-[2px] flex-shrink-0" aria-hidden="true">
     {[1, 2, 3, 4].map(n => (
-      <span key={n} className={`w-[5px] h-2.5 rounded-[1px] ${n > STAGE_STEP[status] ? 'bg-border' : status === CustomerStatus.CLOSED_WON ? 'bg-primary' : 'bg-text-primary'}`} />
+      <span key={n} className={`w-[5px] h-2.5 rounded-[1px] ${n > STAGE_STEP[status] ? 'bg-border' : status === CustomerStatus.CLOSED_WON ? 'bg-won' : 'bg-text-primary'}`} />
     ))}
   </span>
 );
@@ -60,8 +60,8 @@ export function Tabs<K extends string>({ tabs, active, onChange, label }: { tabs
           role="tab"
           aria-selected={active === tab.key}
           onClick={() => onChange(tab.key)}
-          className={`relative py-2.5 text-sm whitespace-nowrap font-medium transition-colors -mb-px border-b-2 ${
-            active === tab.key ? 'border-primary text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary'
+          className={`relative py-2.5 text-sm whitespace-nowrap font-medium transition-colors -mb-px border-b-[3px] ${
+            active === tab.key ? 'border-marker text-text-primary font-semibold' : 'border-transparent text-text-secondary hover:text-text-primary'
           }`}
         >
           {tab.label}

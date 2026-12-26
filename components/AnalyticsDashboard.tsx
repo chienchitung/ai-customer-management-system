@@ -105,7 +105,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ customers: orig
                                     <span className="text-xs text-text-secondary tabular-nums">{money(Math.round(value))}{secondShort(value) && ` · ${secondShort(value)}`}</span>
                                 </div>
                                 <div className="h-2 bg-secondary">
-                                    <div className="h-full bg-primary transition-all duration-500 ease-out" style={{ width: `${(count / maxCount) * 100}%` }} />
+                                    <div className={`h-full transition-all duration-500 ease-out ${status === CustomerStatus.CLOSED_WON ? 'bg-won' : status === CustomerStatus.CLOSED_LOST ? 'chart-neutral' : 'bg-ink'}`} style={{ width: `${(count / maxCount) * 100}%` }} />
                                 </div>
                             </div>
                         ))}

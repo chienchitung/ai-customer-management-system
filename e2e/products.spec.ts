@@ -41,7 +41,10 @@ test('shows every amount in two chosen currencies, and filters by deal currency'
   await expect(page.locator('.metric-card').first()).toContainText('≈ EUR 990');
   await page.getByRole('button', { name: '對調兩種幣別' }).click();
   await page.keyboard.press('2');
-  await expect(page.getByLabel('第二幣別')).toHaveValue('TWD'); // the header has the controls on other pages
+  // Other pages keep the same controls behind one header button.
+  await page.getByRole('button', { name: '顯示幣別: EUR / TWD' }).click();
+  await expect(page.getByLabel('第二幣別')).toHaveValue('TWD');
+  await page.keyboard.press('Escape');
   const list = page.getByRole('main');
   await expect(list.getByRole('button', { name: /Name a/ })).toContainText('≈ TWD 32,000');
   await expect(list.getByRole('button', { name: /Name b/ })).toContainText('≈ EUR 90'); // already in the second currency

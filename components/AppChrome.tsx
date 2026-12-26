@@ -91,13 +91,12 @@ export const BottomNav: React.FC<{
           key={i.key}
           onClick={() => onChange(i.key)}
           aria-current={view === i.key ? 'page' : undefined}
-          className={`flex-1 h-14 flex flex-col items-center justify-center gap-1 text-[11px] relative ${view === i.key ? 'text-primary font-semibold' : 'text-text-secondary'}`}
+          className={`flex-1 h-14 flex flex-col items-center justify-center gap-0.5 text-[11px] relative ${view === i.key ? 'text-text-primary font-semibold' : 'text-text-secondary'}`}
         >
-          {view === i.key && <span className="absolute -top-px inset-x-5 h-0.5 bg-primary" aria-hidden="true" />}
-          <NavIcon view={i.key} className="w-[22px] h-[22px]" />
+          <span className={`w-12 h-7 rounded-full flex items-center justify-center ${view === i.key ? 'bg-marker text-on-marker' : ''}`}><NavIcon view={i.key} className="w-[22px] h-[22px]" /></span>
           {i.label}
           {i.key === 'today' && todayCount > 0 && (
-            <span className="absolute top-1 left-1/2 ml-2 min-w-[17px] h-[17px] px-1 rounded bg-rose-600 text-white text-[11px] leading-none font-semibold flex items-center justify-center">{todayCount}</span>
+            <span className="absolute top-0.5 left-1/2 ml-3 min-w-[17px] h-[17px] px-1 rounded bg-rose-600 text-white text-[11px] leading-none font-semibold flex items-center justify-center">{todayCount}</span>
           )}
         </button>
       ))}

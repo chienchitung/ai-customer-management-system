@@ -79,7 +79,7 @@ const TodayView: React.FC<TodayViewProps> = ({ onOpenMeeting, onLogMeeting, cust
 
   const GROUPS: TaskKind[] = ['overdue', 'dueToday', 'stale', 'noNextAction', 'upcoming'];
   const REASON_TONE: Record<TaskKind, string> = {
-    overdue: 'text-rose-700 dark:text-rose-400', dueToday: 'text-amber-700 dark:text-amber-400', stale: 'text-text-primary',
+    overdue: 'text-rose-700 dark:text-rose-400', dueToday: 'marked', stale: 'text-text-primary',
     noNextAction: 'text-text-secondary', upcoming: 'text-text-primary',
   };
 
@@ -99,7 +99,7 @@ const TodayView: React.FC<TodayViewProps> = ({ onOpenMeeting, onLogMeeting, cust
       <button onClick={onOpen} className="min-w-0 text-left md:pr-6">
         <span className="block text-[15px] leading-snug font-medium break-words group-hover:underline underline-offset-4 decoration-border">{title}</span>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[13px] text-text-secondary">{who}</span>
-        {note && <span className="block mt-2 pl-3 border-l-2 border-primary text-[13px] leading-relaxed text-text-primary">{note}</span>}
+        {note && <span className="block mt-2 pl-3 border-l-[3px] border-marker text-[13px] leading-relaxed text-text-primary">{note}</span>}
       </button>
       <span className="hidden md:block text-sm tabular-nums text-right pr-2">{amount}</span>
       <span className="flex flex-col items-end gap-1 pl-3 text-right">
@@ -177,7 +177,7 @@ const TodayView: React.FC<TodayViewProps> = ({ onOpenMeeting, onLogMeeting, cust
   const figure = (label: string, value: string | number, tone = '', note?: string, box = '') => (
     <div className={`metric-card min-w-0 ${box}`}>
       <dt className="text-[13px] text-text-secondary">{label}</dt>
-      <dd className={`mt-0.5 text-2xl leading-8 font-semibold tabular-nums ${value ? tone : 'text-text-secondary'}`}>{value}</dd>
+      <dd className="mt-0.5 text-2xl leading-8 font-semibold tabular-nums"><span className={value ? tone : 'text-text-secondary'}>{value}</span></dd>
       {note && <dd className="text-[13px] text-text-secondary tabular-nums">{note}</dd>}
     </div>
   );
@@ -191,7 +191,7 @@ const TodayView: React.FC<TodayViewProps> = ({ onOpenMeeting, onLogMeeting, cust
           <p className="text-[28px] leading-9 font-semibold">{longDate} <span className="font-normal text-text-secondary whitespace-nowrap">{weekday}</span></p>
           <dl className="grid grid-cols-3 sm:flex gap-x-6 sm:gap-x-9 gap-y-3">
             {figure(t('todayView.statOverdue', language), count('overdue'), 'text-rose-700 dark:text-rose-400')}
-            {figure(t('todayView.statToday', language), count('dueToday'), 'text-amber-700 dark:text-amber-400')}
+            {figure(t('todayView.statToday', language), count('dueToday'), 'marked')}
             {figure(t('todayView.statStale', language), count('stale'))}
             {figure(t('todayView.statForecast', language), missing ? '—' : formatMoney(Math.round(metrics.weightedForecast), fx.currency), '', missing ? '' : second(metrics.weightedForecast), 'col-span-3 sm:border-l sm:border-border sm:pl-9')}
           </dl>

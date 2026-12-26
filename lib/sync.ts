@@ -15,7 +15,8 @@ export const diffCustomers = (synced: Snapshot, current: Customer[]) => {
 };
 
 type Item = { id: string };
-const isItemList = (v: unknown): v is Item[] => Array.isArray(v) && v.length > 0 && v.every(i => typeof i?.id === 'string');
+/** Also true for an empty list: a first entry on one side must merge with none on the other. */
+const isItemList = (v: unknown): v is Item[] => Array.isArray(v) && v.every(i => typeof i?.id === 'string');
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Keeps what either side added, and drops what either side removed. */

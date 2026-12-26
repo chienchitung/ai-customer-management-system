@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { ArrowLeftRight, RefreshCw } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown, RefreshCw } from 'lucide-react';
+import { Popover } from 'radix-ui';
 import { CURRENCIES, Rate, convertMoney, formatMoney } from '../lib/currency';
 import { Customer } from '../types';
 
@@ -34,8 +35,8 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 const currencyName = (code: string, language: 'zh' | 'en') =>
   new Intl.DisplayNames([language === 'zh' ? 'zh-Hant' : 'en'], { type: 'currency' }).of(code) ?? code;
 
-/** The two currencies amounts are shown in. Compact leaves out the rate details, for the page header. */
-export function CurrencyControls({ language, compact = false }: { language: 'zh' | 'en'; compact?: boolean }) {
+/** The two currencies amounts are shown in, with where the rates come from. */
+export function CurrencyControls({ language }: { language: 'zh' | 'en' }) {
   const fx = useCurrency(); const zh = language === 'zh';
   const date = fx.rates.map(r => r.date).sort()[0];
   const note = [
@@ -57,11 +58,30 @@ export function CurrencyControls({ language, compact = false }: { language: 'zh'
           {CURRENCIES.filter(c => c !== fx.currency).map(c => <option key={c} value={c}>{`${c} ${currencyName(c, language)}`}</option>)}
         </select>
       </div>
-      {!compact && <>
         <button className="btn btn-ghost btn-icon btn-sm" onClick={fx.refresh} disabled={fx.loading} aria-label={zh ? '更新匯率' : 'Refresh rates'} title={zh ? '更新匯率' : 'Refresh rates'}><RefreshCw className="w-4 h-4" /></button>
         <p role="status" className="text-xs text-text-secondary" title={fx.fetched ? `${zh ? '擷取時間：' : 'Fetched: '}${new Date(fx.fetched).toLocaleString()}` : undefined}>{note}</p>
-      </>}
     </div>
+  );
+}
+
+/** The same controls behind one small button, for the page header. */
+export function CurrencyMenu({ language }: { language: 'zh' | 'en' }) {
+  const fx = useCurrency();
+  const label = language === 'zh' ? '顯示幣別' : 'Display currencies';
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <button className="btn btn-ghost" aria-label={`${label}: ${[fx.currency, fx.second].filter(Boolean).join(' / ')}`} title={label}>
+          {fx.currency}{fx.second && ` / ${fx.second}`}<ChevronDown className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="end" sideOffset={6} collisionPadding={12} aria-label={label} className="z-50 w-[28rem] max-w-[calc(100vw-24px)] rounded-lg border border-border bg-surface p-4 text-text-primary shadow-xl outline-none">
+          <p className="mb-2 text-sm font-semibold">{label}</p>
+          <CurrencyControls language={language} />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 const approx = (amount: number, currency: string) => `≈ ${formatMoney(Math.round(amount), currency)}`;

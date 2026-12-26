@@ -12,12 +12,12 @@ import { MeetingDraft } from './MeetingModal';
 
 const KINDS: CalendarKind[] = ['meeting', 'action', 'expiry'];
 const TONE: Record<CalendarKind, string> = {
-  meeting: 'bg-primary text-on-primary hover:bg-primary/90',
+  meeting: 'bg-ink text-surface hover:bg-ink/90',
   action: 'bg-surface text-text-primary border border-border hover:border-text-secondary',
-  expiry: 'bg-surface text-text-primary border border-dashed border-text-secondary hover:border-solid',
+  expiry: 'bg-marker-soft text-text-primary border border-marker hover:border-text-secondary',
 };
-/** The same three looks as small marks: solid, outlined, dashed. */
-const MARK: Record<CalendarKind, string> = { meeting: 'bg-primary border border-primary', action: 'border border-text-secondary', expiry: 'border border-dashed border-text-secondary' };
+/** The same three looks as small marks: solid, outlined, yellow. */
+const MARK: Record<CalendarKind, string> = { meeting: 'bg-ink border border-ink', action: 'border border-text-secondary', expiry: 'bg-marker border border-marker' };
 const MAX_IN_CELL = 3;
 
 const CalendarPage: React.FC<{
@@ -83,7 +83,7 @@ const CalendarPage: React.FC<{
   const agendaDay = (d: string) => (
     <section key={d} aria-label={formatDate(d, language)} className="border-t border-text-primary pt-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className={`text-base font-semibold ${d === today ? 'text-primary' : ''}`}>{formatDate(d, language)}{d === today && ` · ${t('dates.today', language)}`}</h2>
+        <h2 className={`text-base font-semibold `}>{formatDate(d, language)}{d === today && ` · ${t('dates.today', language)}`}</h2>
         {d === selected && <button onClick={() => onOpenMeeting({ date: d })} className="btn btn-secondary btn-sm">{t('meetings.schedule', language)}</button>}
       </div>
       {byDay.get(d)?.length ? <ul className="divide-y divide-border">{byDay.get(d)!.map(agendaRow)}</ul> : <p className="py-3 text-sm text-text-secondary">{t('meetings.emptyDay', language)}</p>}
@@ -96,9 +96,9 @@ const CalendarPage: React.FC<{
         return (
           <li key={d}>
             <button onClick={() => setSelected(d)} aria-pressed={d === selected} aria-current={d === today ? 'date' : undefined} aria-label={`${formatDate(d, language)}, ${tf('meetings.count', language, { n: byDay.get(d)?.length ?? 0 })}`}
-              className={`w-full h-12 rounded-md flex flex-col items-center justify-center gap-1 text-[15px] tabular-nums ${d === selected ? 'bg-text-primary text-surface font-semibold' : d === today ? 'text-primary font-semibold' : d.startsWith(month) ? '' : 'text-text-secondary'}`}>
+              className={`w-full h-12 rounded-md flex flex-col items-center justify-center gap-1 text-[15px] tabular-nums ${d === today ? `bg-marker text-on-marker font-semibold ${d === selected ? 'ring-2 ring-inset ring-ink' : ''}` : d === selected ? 'bg-ink text-surface font-semibold' : d.startsWith(month) ? '' : 'text-text-secondary'}`}>
               {Number(d.slice(8))}
-              <span className="flex gap-0.5 h-1.5">{kinds.map(k => <span key={k} className={`w-1.5 h-1.5 rounded-[1px] ${d === selected ? 'bg-surface' : MARK[k]}`} />)}</span>
+              <span className="flex gap-0.5 h-1.5">{kinds.map(k => <span key={k} className={`w-1.5 h-1.5 rounded-[1px] ${d === today ? 'bg-on-marker' : d === selected ? 'bg-surface' : MARK[k]}`} />)}</span>
             </button>
           </li>
         );
@@ -144,7 +144,7 @@ const CalendarPage: React.FC<{
                   return (
                     <li key={d} className={`p-1 space-y-1 min-w-0 ${mode === 'week' ? 'min-h-[22rem]' : 'min-h-[6.75rem]'} ${d === selected ? 'bg-secondary' : 'bg-surface'}`}>
                       <button onClick={() => setSelected(d)} aria-pressed={d === selected} aria-current={d === today ? 'date' : undefined} aria-label={`${formatDate(d, language)}, ${tf('meetings.count', language, { n: items.length })}`}
-                        className={`min-w-[24px] h-6 px-1.5 rounded text-xs tabular-nums ${d === today ? 'bg-primary text-on-primary font-semibold' : mode === 'week' || d.startsWith(month) ? 'text-text-primary hover:bg-border' : 'text-text-secondary hover:bg-border'}`}>{Number(d.slice(8))}</button>
+                        className={`min-w-[24px] h-6 px-1.5 rounded text-xs tabular-nums ${d === today ? 'bg-marker text-on-marker font-semibold' : mode === 'week' || d.startsWith(month) ? 'text-text-primary hover:bg-border' : 'text-text-secondary hover:bg-border'}`}>{Number(d.slice(8))}</button>
                       {shown.map(chip)}
                       {shown.length < items.length && <button onClick={() => setSelected(d)} className="block w-full text-left text-xs px-1.5 py-1 rounded text-text-secondary hover:bg-border">{tf('meetings.more', language, { n: items.length - shown.length })}</button>}
                     </li>
