@@ -62,6 +62,8 @@
    - 這兩個屬於 Google 的「受限範圍」：測試模式下最多 100 位測試使用者（需加入名單）；對外公開需通過 Google 驗證。
 
 #### 只使用 Google Drive 儲存（不需 Supabase）
+登入前的首頁（`components/HomePage.tsx`）與隱私權政策（`privacy/index.html`，網址 `/privacy/`）可填入 Google 同意畫面的「應用程式首頁」與「隱私權政策連結」。資料的存取、傳送或儲存方式有改變時，請同步更新隱私權政策。
+
 1. 啟用 **Google Drive API**，OAuth 同意畫面加入 scope `drive.file`。
 2. 建立 OAuth 用戶端（Web application），**Authorized JavaScript origins** 填正式網址與 `http://localhost:3000`；不需要 redirect URI 或 client secret。
 3. 將用戶端 ID 設為 `VITE_GOOGLE_CLIENT_ID` 後重新部署。

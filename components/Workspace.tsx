@@ -15,7 +15,8 @@ import { CommandPalette, Sidebar } from './Shell';
 import { ViewListIcon, ViewGridIcon, PlusIcon, PasteIcon, SearchIcon, DocumentIcon, CalendarIcon } from './icons';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useDueReminders } from '../hooks/useDueReminders';
-import { DriveActions, DriveBanner, DriveSignIn, useDriveActions } from './DriveAccount';
+import { DriveActions, DriveBanner, useDriveActions } from './DriveAccount';
+import { HomePage } from './HomePage';
 import { DriveSync, driveAvailable, useDriveSync } from '../hooks/useDriveSync';
 import { useCustomerStore } from '../hooks/useCustomerStore';
 import { isCloud } from '../lib/supabase';
@@ -74,7 +75,7 @@ export const Workspace: React.FC<WorkspaceProps> = props => {
   const drive = useDriveSync(store.customers, store.setCustomers); // after the store: it relies on the store's effects running first
   const driveActions = useDriveActions(drive, language);
   if (driveAvailable && !drive.account) {
-    return <DriveSignIn actions={driveActions} language={language} onToggleLanguage={() => updatePrefs({ language: language === 'en' ? 'zh' : 'en' })} />;
+    return <HomePage actions={driveActions} language={language} onToggleLanguage={() => updatePrefs({ language: language === 'en' ? 'zh' : 'en' })} />;
   }
   return <WorkspaceView {...props} store={{ ...store, loaded: store.loaded && drive.ready }} drive={drive} driveActions={driveActions} />;
 };

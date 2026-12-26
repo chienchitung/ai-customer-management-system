@@ -199,3 +199,27 @@ test('customers already in the browser: cancel keeps them, or sign in without th
   await expect.poll(() => google.customers).toEqual([]);
   expect(await stored(page)).toEqual([]);
 });
+
+test('the public page explains the app and links to a privacy policy that needs no script', async ({ page, context, browser }) => {
+  await new MockGoogle().install(context);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Pulse CRM');
+  await expect(signInButton(page)).toBeInViewport();
+  await expect.poll(() => page.getByRole('img', { name: /今日工作台/ }).evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id)).toEqual([]);
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('who to contact today');
+  await expect(page.getByRole('link', { name: 'Privacy policy' }).first()).toHaveAttribute('href', '/privacy/#en');
+
+  const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, baseURL: DRIVE_URL });
+  const policy = await plain.newPage();
+  await policy.goto('/privacy/');
+  await expect(policy.getByRole('heading', { level: 1 })).toHaveText(['Pulse CRM 隱私權政策', 'Pulse CRM Privacy Policy']);
+  await expect(policy.getByText('drive.file')).toHaveCount(2);
+  await plain.close();
+  await page.goto('/privacy/');
+  expect((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await page.getByRole('link', { name: 'Pulse CRM', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+});

@@ -4,11 +4,13 @@ import type { DriveSync } from '../hooks/useDriveSync';
 import { useConfirm } from './ConfirmDialog';
 import { useToast } from './Toast';
 import { Avatar } from './ui';
-import { GoogleLogo } from './AuthScreen';
 import { todayISO } from '../lib/dates';
 import { downloadFile, exportJSON } from '../lib/storage';
 
 type Language = 'en' | 'zh';
+
+/** The policy page starts in Chinese and has the English version further down. */
+export const privacyUrl = (language: Language) => (language === 'zh' ? '/privacy/' : '/privacy/#en');
 
 /** Sign-in and sign-out with their questions and messages, shared by the menu, banner and settings. */
 export const useDriveActions = (drive: DriveSync, language: Language) => {
@@ -75,24 +77,7 @@ export const DriveSettings: React.FC<{ drive: DriveSync; actions: DriveActions; 
         {account.link && <a href={account.link} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">{t('drive.open', language)}</a>}
         <button onClick={actions.signOut} disabled={actions.busy} className="btn btn-ghost">{t('settings.signOut', language)}</button>
       </div>
-      <p className="text-xs text-text-secondary">{t('drive.details', language)}</p>
+      <p className="text-xs text-text-secondary">{t('drive.details', language)} <a href={privacyUrl(language)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{t('home.privacy', language)}</a></p>
     </div>
   );
 };
-
-/** The only page shown before signing in. */
-export const DriveSignIn: React.FC<{ actions: DriveActions; language: Language; onToggleLanguage: () => void }> = ({ actions, language, onToggleLanguage }) => (
-  <main className="min-h-screen bg-sidebar flex items-center justify-center p-4 text-text-primary">
-    <div className="w-full max-w-sm card shadow-sm p-7 space-y-6">
-      <div className="flex justify-between items-start gap-2">
-        <img src="/pulse-logo.svg" alt="" className="w-11 h-11" />
-        <button onClick={onToggleLanguage} className="btn btn-sm btn-secondary">{language === 'en' ? '中文' : 'EN'}</button>
-      </div>
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Pulse CRM</h1>
-        <p className="text-sm text-text-secondary mt-2">{t('drive.intro', language)}</p>
-      </div>
-      <button onClick={actions.connect} disabled={actions.busy} className="btn btn-secondary w-full h-11"><GoogleLogo />{t('drive.signIn', language)}</button>
-    </div>
-  </main>
-);
