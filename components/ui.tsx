@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CustomerStatus } from '../types';
 import { translateStatus } from '../localization';
 
@@ -34,6 +34,15 @@ const initials = (name: string) => {
   // CJK names: use the first character; Latin names: first letters of first two words.
   if (/[㐀-鿿]/.test(trimmed[0])) return trimmed[0];
   return trimmed.split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase()).join('');
+};
+
+/** The signed-in user, with the picture Google shows for the account. Falls back to an initial. */
+export const AccountPhoto: React.FC<{ name: string; photo?: string; size?: 'md' | 'lg' }> = ({ name, photo, size = 'md' }) => {
+  const [failed, setFailed] = useState('');
+  const box = `${size === 'lg' ? 'w-14 h-14 text-xl' : 'w-8 h-8 text-sm'} rounded-full flex-shrink-0`;
+  return photo && failed !== photo
+    ? <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setFailed(photo)} className={`${box} object-cover bg-secondary`} />
+    : <span aria-hidden="true" className={`${box} bg-secondary text-text-primary border border-border flex items-center justify-center font-semibold`}>{initials(name)[0]}</span>;
 };
 
 export const Avatar: React.FC<{ name: string; size?: 'sm' | 'md' | 'lg' }> = ({ name, size = 'md' }) => {

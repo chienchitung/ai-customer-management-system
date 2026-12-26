@@ -12,7 +12,7 @@ const PREFS_KEY = 'aicms.prefs.v1';
 
 export interface Prefs {
   language: 'en' | 'zh';
-  theme: 'light' | 'dark';
+  theme: 'light' | 'dark' | 'system';
   viewMode: 'list' | 'kanban';
   mainView: 'today' | 'management' | 'calendar' | 'dashboard';
   isAIAssistantOpen: boolean;
@@ -23,13 +23,10 @@ export interface Prefs {
 const defaultLanguage = (): Prefs['language'] =>
   typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('en') ? 'en' : 'zh';
 
-const defaultTheme = (): Prefs['theme'] =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-
 export const loadPrefs = (): Prefs => {
   const defaults: Prefs = {
     language: defaultLanguage(),
-    theme: defaultTheme(),
+    theme: 'system',
     viewMode: 'list',
     mainView: 'today',
     isAIAssistantOpen: false,

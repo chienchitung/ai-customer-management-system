@@ -13,7 +13,8 @@ export interface DriveFile { id: string; name: string; headRevisionId: string; w
 export type FileKind = 'customers' | 'backup' | 'folder';
 
 export interface Drive {
-  user(): Promise<{ id: string; email: string }>;
+  /** `photo` is the picture Google shows for the account: the user's own, or Google's initial. Empty if there is none. */
+  user(): Promise<{ id: string; email: string; name: string; photo: string }>;
   get(id: string): Promise<DriveFile | null>;
   /** Oldest first, so every device settles on the same file. */
   list(kind: FileKind): Promise<DriveFile[]>;
@@ -51,8 +52,9 @@ export const driveClient = (token: string): Drive => {
 
   return {
     async user() {
-      const { user } = await (await found(`${API}/about?fields=user(emailAddress,permissionId)`)).json();
-      return { id: user.permissionId, email: user.emailAddress };
+      const { user } = await (await found(`${API}/about?fields=user(emailAddress,permissionId,displayName,photoLink)`)).json();
+      const photo = /^https:/.test(user.photoLink ?? '') ? user.photoLink.replace(/=s\d+$/, '=s128') : '';
+      return { id: user.permissionId, email: user.emailAddress, name: user.displayName ?? '', photo };
     },
     async get(id) {
       const res = await call(`${API}/files/${encodeURIComponent(id)}?fields=${FIELDS}`);

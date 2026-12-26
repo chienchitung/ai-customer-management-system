@@ -8,7 +8,7 @@ test.use({ baseURL: DRIVE_URL });
 /** A Google Drive shared by every browser context that uses it, and Google's sign-in window. */
 class MockGoogle {
   files: { id: string; name: string; kind: string; rev: number; content: string; created: number }[] = [];
-  user = { emailAddress: 'rep@example.com', permissionId: 'p1' };
+  user: { emailAddress: string; permissionId: string; displayName?: string; photoLink?: string } = { emailAddress: 'rep@example.com', permissionId: 'p1' };
   tokenOk = true;
   n = 0;
   get main() { return this.files.find(f => f.kind === 'customers'); }
@@ -51,9 +51,9 @@ class MockGoogle {
 
 const openAccount = async (page: Page) => {
   await page.getByRole('button', { name: /rep/ }).last().click();
-  await page.getByRole('menuitem', { name: '帳號資訊' }).click();
+  await page.getByRole('menuitem', { name: '設定' }).click();
 };
-const signInButton = (page: Page) => page.getByRole('button', { name: '使用 Google 登入' });
+const signInButton = (page: Page) => page.getByRole('button', { name: '使用 Google 登入' }).first();
 const signIn = async (page: Page) => { await page.goto('/'); await signInButton(page).click(); };
 const log = async (page: Page, text: string) => {
   await page.locator('#interaction-log-input').fill(text);
@@ -166,6 +166,7 @@ test('nothing but the sign-in page shows before signing in', async ({ page, cont
   await new MockGoogle().install(context);
   await seed(page, [customer('a')]);
   await page.goto('/');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(signInButton(page)).toBeVisible();
   await page.keyboard.press('n');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -202,13 +203,19 @@ test('customers already in the browser: cancel keeps them, or sign in without th
 
 test('the public page explains the app and links to a privacy policy that needs no script', async ({ page, context, browser }) => {
   await new MockGoogle().install(context);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Pulse CRM');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('變成下一步');
+  await expect(page.getByText('Pulse CRM 是給獨立業務使用的')).toBeVisible();
   await expect(signInButton(page)).toBeInViewport();
+  // Without motion the example shows its result at once, and there is nothing to pause.
+  await expect(page.getByRole('listitem').filter({ hasText: '寄報價單' }).locator('> div')).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('button', { name: '暫停動畫' })).toHaveCount(0);
+  await page.getByRole('img', { name: /今日工作台/ }).scrollIntoViewIfNeeded();
   await expect.poll(() => page.getByRole('img', { name: /今日工作台/ }).evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   expect((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id)).toEqual([]);
   await page.getByRole('button', { name: 'English' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('who to contact today');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('into what you do next');
   await expect(page.getByRole('link', { name: 'Privacy policy' }).first()).toHaveAttribute('href', '/privacy/#en');
 
   const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, baseURL: DRIVE_URL });
@@ -221,5 +228,70 @@ test('the public page explains the app and links to a privacy policy that needs 
   expect((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   await page.getByRole('link', { name: 'Pulse CRM', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in with Google' }).first()).toBeVisible();
+});
+
+test('the example on the public page files the notes one by one, and can be paused', async ({ page, context }) => {
+  await new MockGoogle().install(context);
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.goto('/');
+  const scene = page.getByRole('group', { name: /示範/ });
+  const row = (text: string) => scene.getByRole('listitem').filter({ hasText: text }).locator('> div');
+  await expect(row('寄報價單')).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: '暫停動畫' }).click();
+  await page.waitForTimeout(3200); // longer than reading and filing the next one takes
+  await expect(row('談車隊系統續約')).toHaveCSS('opacity', '0');
+  await page.getByRole('button', { name: '播放動畫' }).click();
+  await expect(row('談車隊系統續約')).toHaveCSS('opacity', '1', { timeout: 10_000 });
+});
+
+test('the account shows the Google name and photo, or an initial without one', async ({ page, context }) => {
+  const google = new MockGoogle();
+  google.user = { ...google.user, displayName: 'Rep Wang', photoLink: 'https://lh3.googleusercontent.com/a/me=s64' };
+  await google.install(context);
+  let missing = false;
+  const asked: string[] = [];
+  await context.route('https://lh3.googleusercontent.com/**', r => {
+    asked.push(r.request().url());
+    return missing ? r.fulfill({ status: 404 }) : r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>' });
+  });
+  await signIn(page);
+  await openAccount(page);
+  const account = page.getByRole('region', { name: '帳號' });
+  await expect(account).toContainText('Rep Wang');
+  await expect(account.locator('img')).toHaveJSProperty('naturalWidth', 9);
+  expect(asked[0]).toContain('=s128');
+
+  // Signed in before the photo was kept: it is fetched without signing in again.
+  await page.evaluate(() => {
+    const key = 'aicms.drive.account.v1';
+    const { name: _name, photo: _photo, ...old } = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify(old));
+  });
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Rep Wang/ }).locator('img')).toBeVisible();
+
+  missing = true;
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Rep Wang/ }).locator('img')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Rep Wang/ })).toContainText('R');
+});
+
+test('every settings section is accessible, and the theme can follow the system', async ({ page, context }) => {
+  await new MockGoogle().install(context);
+  await signIn(page);
+  await openAccount(page);
+  for (const section of ['帳號', '通知', '資料', '偏好']) {
+    await page.getByRole('navigation', { name: '設定分類' }).getByRole('button', { name: section }).click();
+    await expect(page.getByRole('region', { name: section })).toBeVisible();
+    await page.waitForTimeout(200); // colour transitions
+    expect((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id)).toEqual([]);
+  }
+  const html = page.locator('html');
+  await page.getByText('深色', { exact: true }).click();
+  await expect(html).toHaveClass(/dark/);
+  await page.getByText('跟隨系統').click();
+  await expect(html).not.toHaveClass(/dark/);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(html).toHaveClass(/dark/);
 });
