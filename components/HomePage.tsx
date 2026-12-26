@@ -45,7 +45,7 @@ export const HomePage: React.FC<{ actions: DriveActions; language: Language; onT
               </div>
             </div>
             <div className="mt-10 md:mt-12"><DeskScene language={language} still={still} /></div>
-            <p className="mt-5 pr-12 text-sm text-text-secondary">{t('home.scene.note', language)}</p>
+            <p className="mt-6 pr-12 text-sm text-text-secondary">{t('home.scene.note', language)}</p>
           </div>
         </div>
 
@@ -76,18 +76,13 @@ export const HomePage: React.FC<{ actions: DriveActions; language: Language; onT
         </section>
       </main>
 
-      <div className="app-sidebar bg-background relative overflow-hidden">
-        <svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true" className="home-pulse absolute inset-x-0 bottom-6 w-full h-40 md:h-56">
+      <div className="app-sidebar bg-background overflow-hidden py-10 md:py-16">
+        <svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true" className="home-pulse block w-full h-40 md:h-56">
           <path d="M0 130H610l22-22 22 22h34l16 22 30-138 34 172 22-56h40l26-26 26 26H1200" fill="none" stroke="rgb(var(--color-marker))" strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         </svg>
-        <section className={`${WRAP} relative pt-16 md:pt-24 pb-56 md:pb-72`} aria-labelledby="home-start">
-          <h2 id="home-start" className="text-4xl md:text-6xl font-semibold tracking-tight leading-tight md:leading-tight">{t('home.startTitle', language)}</h2>
-          <p className="mt-4 mb-7 text-text-secondary md:text-lg">{t('home.startText', language)}</p>
-          {signIn}
-        </section>
       </div>
 
-      <footer className="app-sidebar bg-background border-t border-border">
+      <footer className="app-sidebar bg-background">
         <div className={`${WRAP} py-10 md:py-14 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[minmax(0,1fr)_12rem_12rem]`}>
           <div className="col-span-2 md:col-span-1">
             <p className="flex items-center gap-2.5 font-semibold"><img src="/pulse-logo.svg" alt="" className="w-8 h-8" />Pulse CRM</p>

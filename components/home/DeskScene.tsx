@@ -26,8 +26,6 @@ const FILE_MS = 1100;
 const HOLD_MS = 5000;
 /** Two steps for each slip: read it, then file what was found. */
 const LAST = 8;
-/** A monitor line with one heartbeat for each slip, in the half of its stretch where the slip is read. */
-const HEARTBEATS = 'M0 50' + [0, 1, 2, 3].map(i => `H${i * 300 + 40}l9-9 9 9h12l7 9 14-54 15 66 9-21h14l9-10 9 10`).join('') + 'H1200';
 
 /** Slips from a messy desk are read one by one, and what needs doing moves into one list. */
 export const DeskScene: React.FC<{ language: Language; still: boolean }> = ({ language, still }) => {
@@ -101,14 +99,6 @@ export const DeskScene: React.FC<{ language: Language; still: boolean }> = ({ la
             </li>
           ))}
         </ul>
-      </div>
-      <div aria-hidden="true" className="desk-monitor">
-        {['opacity-15', 'desk-trace'].map(look => (
-          <svg key={look} viewBox="0 0 1200 72" preserveAspectRatio="none" className={`absolute inset-0 w-full h-full ${look}`}
-            style={look === 'desk-trace' ? { clipPath: `inset(0 ${100 - (at / LAST) * 100}% 0 0)`, transitionDuration: `${at === 0 ? 0 : at % 2 ? READ_MS : FILE_MS}ms` } : undefined}>
-            <path d={HEARTBEATS} fill="none" stroke="rgb(var(--color-marker))" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-          </svg>
-        ))}
       </div>
       <span ref={flyer} aria-hidden="true" className="absolute left-0 top-0 z-20 rounded-[3px] bg-marker opacity-0 pointer-events-none" />
       {!still && <button onClick={() => setPlaying(!playing)} className="desk-pause btn btn-ghost btn-icon" aria-label={label} title={label}>
