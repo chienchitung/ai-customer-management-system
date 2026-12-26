@@ -2,7 +2,8 @@ import { t } from '../localization';
 import { DriveActions, DriveSettings, privacyUrl } from './DriveAccount';
 import type { DriveSync } from '../hooks/useDriveSync';
 import type { Prefs } from '../lib/storage';
-import { ArrowLeft, Bell, Database, Mail, SlidersHorizontal, UserRound } from 'lucide-react';
+import { ArrowLeft, Bell, Database, Mail, Sparkle, SlidersHorizontal, UserRound } from 'lucide-react';
+import { AiSettings } from './AiSettings';
 import { CurrencyControls } from './Currency';
 import React from 'react';
 import { MenuItem, SettingsSection } from './AppChrome';
@@ -83,6 +84,7 @@ export default function SettingsPage({ section, onSection, language, theme, user
   const sections: [SettingsSection, string, typeof Bell][] = [
     ['account', zh ? '帳號' : 'Account', UserRound],
     ['preferences', zh ? '偏好' : 'Preferences', SlidersHorizontal],
+    ['ai', 'AI', Sparkle],
     ['notifications', zh ? '通知' : 'Notifications', Bell],
     ...(gmail.status.available ? [['integrations', 'Gmail', Mail] as [SettingsSection, string, typeof Bell]] : []),
     ['data', zh ? '資料' : 'Data', Database],
@@ -110,6 +112,7 @@ export default function SettingsPage({ section, onSection, language, theme, user
             <Row title={zh ? '外觀' : 'Theme'}><Choice label={zh ? '外觀' : 'Theme'} value={theme} options={[['light', zh ? '淺色' : 'Light'], ['dark', zh ? '深色' : 'Dark'], ['system', zh ? '跟隨系統' : 'System']]} onChange={onTheme} /></Row>
             <Row title={zh ? '顯示幣別' : 'Display currencies'} note={zh ? '總額以第一種幣別計算，第二種顯示在下方。' : 'Totals use the first currency; the second is shown below them.'}><div className="lg:w-96"><CurrencyControls language={language} /></div></Row>
           </>}
+          {section === 'ai' && <AiSettings owner={drive.account} language={language} />}
           {section === 'notifications' && <ReminderSetting enabled={dueReminders} onChange={onDueReminders} zh={zh} />}
           {section === 'integrations' && <Row title="Gmail" note={gmail.status.connected ? gmail.status.email : zh ? '連結信箱，在客戶頁查看往來郵件。' : 'Connect your inbox to view customer emails.'}><button className="btn btn-secondary" onClick={gmail.status.connected ? gmail.disconnect : gmail.connect}>{gmail.status.connected ? (zh ? '解除連結' : 'Disconnect') : (zh ? '連結 Gmail' : 'Connect Gmail')}</button></Row>}
           {section === 'data' && <>

@@ -8,6 +8,8 @@ import { GOOGLE_CLIENT_ID, SignInError, SignInProblem, clearToken, isTokenKey, l
 import { todayISO } from '../lib/dates';
 import { readCustomers, readStoredCustomers } from '../lib/storage';
 import { isCloud } from '../lib/supabase';
+import { readAiKey, saveAiKey } from '../lib/aiKey';
+import { followKeyOnDrive } from '../lib/aiKeyDrive';
 
 const ACCOUNT_KEY = 'aicms.drive.account.v1';
 const BASE_KEY = 'aicms.drive.base.v1';
@@ -157,11 +159,18 @@ export const useDriveSync = (customers: Customer[], setCustomers: React.Dispatch
     return () => window.removeEventListener('storage', onStorage);
   }, [sync]);
 
+  // The user's own AI key, once signed in and after every renewal.
+  const connected = status !== 'expired';
+  useEffect(() => {
+    if (!accountId || !connected) return;
+    followKeyOnDrive(() => read<DriveAccount>(ACCOUNT_KEY)?.id === accountId).catch(err => console.error('Reading the AI key from Drive failed:', err));
+  }, [accountId, connected]);
+
   /** Signs in, or renews an expired sign-in. Call from a click. Returns what went wrong, or null. */
   const connect = useCallback(async (askAboutLocal: (own: Customer[], email: string) => Promise<'upload' | 'discard' | 'cancel'>): Promise<ConnectProblem | null> => {
     const known = read<DriveAccount>(ACCOUNT_KEY);
     try {
-      const token = await requestToken(known?.email);
+      const token = await requestToken(known?.email, !!known && !!readAiKey()?.onDrive);
       const user = await driveClient(token.token).user();
       if (known) {
         // Another account's Drive must not receive this one's customers.
@@ -209,6 +218,7 @@ export const useDriveSync = (customers: Customer[], setCustomers: React.Dispatch
     }
     // The account goes first: from then on no tab takes the emptied list for deletions.
     remove(ACCOUNT_KEY, BASE_KEY, STATUS_KEY);
+    saveAiKey(null);
     clearToken();
     base.current = null;
     setUnsavedBase(null);

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { apiJson } from '../lib/api';
+import { saveAiKey } from '../lib/aiKey';
 
 /**
  * Tracks the Supabase session. Right after a Google sign-in the session carries
@@ -35,6 +36,6 @@ export const useAuth = (onGmailConnected?: () => void) => {
     userId: session?.user.id ?? null,
     email: session?.user.email ?? null,
     loading,
-    signOut: () => supabase?.auth.signOut(),
+    signOut: () => { saveAiKey(null); return supabase?.auth.signOut(); },
   };
 };

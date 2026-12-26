@@ -1,72 +1,185 @@
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DealAmount, useCurrency, useSecondAmount } from './Currency';
 import { convertMoney, formatMoney } from '../lib/currency';
-import React, { useState } from 'react';
+import { nearestSlot } from '../lib/boardDrop';
 import { Customer, CustomerStatus } from '../types';
-// FIX: Import the 't' function for localization.
 import { t, translateStatus } from '../localization';
 import { todayISO } from '../lib/dates';
 import { formatDate } from '../lib/format';
-import { PencilIcon, PlusIcon } from './icons';
 import { StageMeter } from './ui';
 
 interface KanbanBoardProps {
-    customers: Customer[];
-    onMoveCustomer: (draggedId: string, newStatus: CustomerStatus, newIndex: number) => void;
-    language: 'en' | 'zh';
-    onEditCustomer: (customer: Customer) => void;
-    onOpenAddCustomerModal: (status?: CustomerStatus) => void;
-    selectedCustomerId: string | null;
-    onSelectCustomer: (id: string | null) => void;
+  customers: Customer[];
+  /** newIndex counts the cards of that column without the moved one. */
+  onMoveCustomer: (id: string, newStatus: CustomerStatus, newIndex: number) => void;
+  onOpenCustomer: (id: string) => void;
+  language: 'en' | 'zh';
 }
 
-const KanbanBoard: React.FC<KanbanBoardProps> = ({ 
-    customers, 
-    onMoveCustomer, 
-    language, 
-    onEditCustomer, 
-    onOpenAddCustomerModal,
-    selectedCustomerId,
-    onSelectCustomer
-}) => {
-    const fx = useCurrency();
+type Slot = { status: CustomerStatus; index: number };
+type Drag = { customer: Customer; width: number; height: number };
+
+const COLUMNS = Object.values(CustomerStatus);
+/** Below this distance a press is a click, not a drag. */
+const DRAG_DISTANCE = 5;
+const GAP = 8;
+const EDGE = 48;
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const CardBody: React.FC<{ customer: Customer; language: 'en' | 'zh'; today: string }> = ({ customer, language, today }) => {
+  const next = customer.nextAction;
+  const due = next?.dueDate;
+  return (
+    <>
+      <button type="button" draggable={false} className="block w-full text-left font-medium text-sm truncate">{customer.name}</button>
+      <p className="text-xs text-text-secondary truncate">{customer.company}</p>
+      {customer.dealValue ? <p className="mt-2 text-xs font-medium tabular-nums"><DealAmount customer={customer} /></p> : null}
+      {next?.description && (
+        <div className="mt-2 pt-2 border-t border-border text-xs">
+          <p className="line-clamp-2 break-words">{next.description}</p>
+          {due && <p className={`mt-1 w-fit whitespace-nowrap ${due < today ? 'text-rose-600 dark:text-rose-400 font-medium' : due === today ? 'marked font-medium' : 'text-text-secondary'}`}>{formatDate(due, language)}</p>}
+        </div>
+      )}
+    </>
+  );
+};
+
+/** One column per deal stage. Click a card to open the customer, drag it to change its stage or place. */
+const KanbanBoard: React.FC<KanbanBoardProps> = ({ customers, onMoveCustomer, onOpenCustomer, language }) => {
+  const fx = useCurrency();
   const second = useSecondAmount();
-    const [draggedItem, setDraggedItem] = useState<Customer | null>(null);
-    const [dropIndicator, setDropIndicator] = useState<{ status: CustomerStatus, index: number } | null>(null);
+  const today = todayISO();
 
-    const handleDragStart = (e: React.DragEvent<HTMLDivElement>, customer: Customer) => {
-        e.dataTransfer.setData('customerId', customer.id);
-        e.dataTransfer.effectAllowed = 'move';
-        setTimeout(() => {
-            setDraggedItem(customer);
-        }, 0);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const floating = useRef<HTMLDivElement>(null);
+  const lists = useRef(new Map<CustomerStatus, HTMLUListElement>());
+  const cards = useRef(new Map<string, HTMLLIElement>());
+  /** Ends the drag in progress; set while the mouse button is down. */
+  const stop = useRef<(() => void) | null>(null);
+  const wasDragged = useRef(false);
+  /** Where the card was let go, so that it glides into place from there. */
+  const released = useRef<{ id: string; left: number; top: number } | null>(null);
+
+  useEffect(() => () => stop.current?.(), []);
+
+  const findSlot = useCallback((id: string, pointerX: number, cardTop: number): Slot | null => {
+    let best: { status: CustomerStatus; list: HTMLUListElement; distance: number } | null = null;
+    for (const [status, list] of lists.current) {
+      const box = list.getBoundingClientRect();
+      const distance = Math.max(box.left - pointerX, pointerX - box.right, 0);
+      if (!best || distance < best.distance) best = { status, list, distance };
+    }
+    if (!best) return null;
+    const heights = [...best.list.querySelectorAll<HTMLElement>('[data-card]')].filter(el => el.dataset.card !== id).map(el => el.offsetHeight);
+    const listTop = best.list.getBoundingClientRect().top - best.list.scrollTop;
+    return { status: best.status, index: nearestSlot(heights, cardTop - listTop, GAP) };
+  }, []);
+
+  const startPress = (e: React.PointerEvent<HTMLLIElement>, customer: Customer) => {
+    // On touch screens a swipe scrolls; the "move to" menu changes the stage there.
+    if (e.button !== 0 || e.pointerType === 'touch' || (e.target as HTMLElement).closest('select')) return;
+    stop.current?.();
+    wasDragged.current = false;
+    const box = e.currentTarget.getBoundingClientRect();
+    const start = { x: e.clientX, y: e.clientY };
+    const point = { ...start };
+    let active = false;
+    let frame = 0;
+    let current: Slot | null = null;
+
+    const place = () => {
+      const left = box.left + point.x - start.x;
+      const top = box.top + point.y - start.y;
+      if (floating.current) floating.current.style.transform = `translate(${left}px, ${top}px)`;
+      const found = findSlot(customer.id, point.x, top);
+      if (found && (found.status !== current?.status || found.index !== current.index)) { current = found; setSlot(found); }
     };
-
-    const handleDragEnd = () => {
-        setDraggedItem(null);
-        setDropIndicator(null);
+    // Runs while dragging, so that holding a card at an edge keeps scrolling.
+    const tick = () => {
+      const area = board.current?.getBoundingClientRect();
+      if (area) {
+        if (point.x < area.left + EDGE) board.current!.scrollLeft -= 10;
+        else if (point.x > area.right - EDGE) board.current!.scrollLeft += 10;
+      }
+      const list = current && lists.current.get(current.status);
+      if (list) {
+        const view = list.getBoundingClientRect();
+        if (point.y < view.top + EDGE) list.scrollTop -= 8;
+        else if (point.y > view.bottom - EDGE) list.scrollTop += 8;
+      }
+      place();
+      frame = requestAnimationFrame(tick);
     };
-
-    const handleDragOver = (e: React.DragEvent<HTMLDivElement>, status: CustomerStatus, index: number) => {
-        e.preventDefault();
-        if (dropIndicator?.status === status && dropIndicator?.index === index) return;
-        setDropIndicator({ status, index });
+    const move = (ev: PointerEvent) => {
+      point.x = ev.clientX;
+      point.y = ev.clientY;
+      if (active || Math.hypot(point.x - start.x, point.y - start.y) < DRAG_DISTANCE) return;
+      active = true;
+      wasDragged.current = true;
+      document.body.style.cursor = 'grabbing';
+      current = findSlot(customer.id, start.x, box.top);
+      setSlot(current);
+      setDrag({ customer, width: box.width, height: box.height });
+      frame = requestAnimationFrame(tick);
     };
-
-    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        const customerId = e.dataTransfer.getData('customerId');
-        if (!dropIndicator || !customerId) {
-            handleDragEnd();
-            return;
-        };
-        onMoveCustomer(customerId, dropIndicator.status, dropIndicator.index);
-        handleDragEnd();
+    const end = () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', drop);
+      window.removeEventListener('pointercancel', end);
+      window.removeEventListener('blur', end);
+      window.removeEventListener('keydown', key, true);
+      document.body.style.cursor = '';
+      stop.current = null;
+      if (!active) return;
+      const at = floating.current?.getBoundingClientRect();
+      if (at) released.current = { id: customer.id, left: at.left, top: at.top };
+      setDrag(null);
+      setSlot(null);
     };
-    
-    const columns = Object.values(CustomerStatus);
-    const today = todayISO();
+    const drop = () => {
+      if (active) place();
+      end();
+      if (active && current) onMoveCustomer(customer.id, current.status, current.index);
+    };
+    const key = (ev: KeyboardEvent) => {
+      if (!active || ev.key !== 'Escape') return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      end();
+    };
+    stop.current = end;
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', drop);
+    window.addEventListener('pointercancel', end);
+    window.addEventListener('blur', end);
+    window.addEventListener('keydown', key, true);
+  };
 
-    const columnTotal = (list: Customer[]) => {
+  // Cards slide to make room instead of jumping, and a released card glides to its place.
+  const places = useRef(new Map<string, { list: Element | null; top: number }>());
+  useLayoutEffect(() => {
+    const still = reducedMotion();
+    const next = new Map<string, { list: Element | null; top: number }>();
+    for (const [id, el] of cards.current) {
+      if (!el.offsetParent) continue;
+      const now = { list: el.parentElement, top: el.offsetTop };
+      next.set(id, now);
+      const from = released.current?.id === id && !drag ? released.current : null;
+      const before = places.current.get(id);
+      let shift: [number, number] | null = null;
+      if (from) { const box = el.getBoundingClientRect(); shift = [from.left - box.left, from.top - box.top]; }
+      else if (before && before.list === now.list && before.top !== now.top) shift = [0, before.top - now.top];
+      if (shift && !still) el.animate([{ transform: `translate(${shift[0]}px, ${shift[1]}px)` }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    }
+    if (!drag) released.current = null;
+    places.current = next;
+  }, [drag, slot, customers]);
+
+  const columnTotal = (list: Customer[]) => {
     const values = list.map(c => (c.dealValue == null ? 0 : convertMoney(c.dealValue, c.dealCurrency || 'USD', fx.currency, fx.rates)));
     if (values.some(v => v === null)) return '—';
     const total = values.reduce<number>((a, b) => a + b!, 0);
@@ -74,111 +187,69 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
   };
 
   return (
-        <div 
-            className="flex gap-5 overflow-x-auto px-4 md:px-8 py-6 h-full"
-            onDragOver={(e) => e.preventDefault()}
-        >
-            {columns.map(status => {
-                const customersInColumn = customers.filter(c => c.status === status);
+    <div ref={board} className="flex gap-5 overflow-x-auto px-4 md:px-8 py-6 h-full">
+      {COLUMNS.map(status => {
+        const inColumn = customers.filter(c => c.status === status);
+        const others = inColumn.filter(c => c.id !== drag?.customer.id);
+        const isTarget = !!drag && slot?.status === status;
+        const gap = isTarget ? <li key="gap" aria-hidden="true" data-gap className="flex-shrink-0 rounded-md border border-dashed border-text-secondary bg-secondary" style={{ height: drag.height }} /> : null;
+        return (
+          <section key={status} aria-label={translateStatus(status, language)} className={`flex-1 min-w-[184px] max-w-[22rem] flex flex-col border-t-[3px] ${status === CustomerStatus.CLOSED_WON ? 'border-won' : status === CustomerStatus.CLOSED_LOST ? 'border-border' : 'border-ink'}`}>
+            <div className="py-3">
+              <div className="flex items-center gap-2">
+                <StageMeter status={status} />
+                <h3 className="font-medium text-sm truncate">{translateStatus(status, language)}</h3>
+                <span className="text-sm text-text-secondary tabular-nums">{inColumn.length}</span>
+              </div>
+              <p className="mt-0.5 text-xs text-text-secondary tabular-nums truncate">{columnTotal(inColumn)}</p>
+            </div>
+            <ul
+              ref={el => { if (el) lists.current.set(status, el); else lists.current.delete(status); }}
+              className="relative flex-grow min-h-0 overflow-y-auto flex flex-col gap-2 pb-4"
+            >
+              {inColumn.map(customer => {
+                const isDragged = customer.id === drag?.customer.id;
                 return (
-                    <div
-                        key={status}
-                        className={`flex-1 min-w-[184px] max-w-[22rem] flex flex-col border-t-[3px] ${status === CustomerStatus.CLOSED_WON ? 'border-won' : status === CustomerStatus.CLOSED_LOST ? 'border-border' : 'border-ink'}`}
-                        onDragOver={(e) => { e.preventDefault(); }}
-                        onDrop={handleDrop}
+                  <React.Fragment key={customer.id}>
+                    {isTarget && !isDragged && others.indexOf(customer) === slot.index && gap}
+                    <li
+                      ref={el => { if (el) cards.current.set(customer.id, el); else cards.current.delete(customer.id); }}
+                      data-card={customer.id}
+                      onPointerDown={e => startPress(e, customer)}
+                      onClick={() => { if (!wasDragged.current) onOpenCustomer(customer.id); }}
+                      className={`board-card flex-shrink-0 cursor-pointer hover:border-text-secondary ${isDragged ? 'hidden' : ''}`}
                     >
-                        <div className="py-3 flex justify-between items-start gap-2">
-                            {/* Title and count on one line, column total below, so narrow columns never wrap mid-word. */}
-                            <div className="min-w-0">
-                                <div className="flex items-center gap-2">
-                                    <StageMeter status={status} />
-                                    <h3 className="font-medium text-text-primary text-sm whitespace-nowrap truncate">
-                                        {translateStatus(status, language)}
-                                    </h3>
-                                    <span className="text-sm font-medium text-text-secondary tabular-nums">{customersInColumn.length}</span>
-                                </div>
-                                <p className="mt-0.5 text-xs text-text-secondary tabular-nums truncate">{columnTotal(customersInColumn)}</p>
-                            </div>
-                            <div className="flex items-center">
-                                <button onClick={() => onOpenAddCustomerModal(status)} aria-label={`${t('addNewCustomer', language)}: ${translateStatus(status, language)}`} title={t('addNewCustomer', language)} className="w-8 h-8 flex items-center justify-center text-text-secondary hover:bg-black/5 dark:hover:bg-white/10 rounded-md transition-colors">
-                                    <PlusIcon className="w-4 h-4" />
-                                </button>
-                            </div>
-                        </div>
-
-                        <div 
-                            className="flex-grow space-y-2 overflow-y-auto"
-                            onDragOver={(e) => {
-                                e.stopPropagation();
-                                handleDragOver(e, status, customersInColumn.length);
-                            }}
-                        >
-                            {customersInColumn.map((customer, index) => (
-                              <React.Fragment key={customer.id}>
-                                {dropIndicator?.status === status && dropIndicator?.index === index && (
-                                    <div className="w-full h-1 bg-marker rounded-full" />
-                                )}
-                                <div
-                                    draggable
-                                    onClick={() => onSelectCustomer(customer.id)}
-                                    onDragStart={(e) => handleDragStart(e, customer)}
-                                    onDragEnd={handleDragEnd}
-                                    onDragOver={(e) => {
-                                        e.stopPropagation();
-                                        handleDragOver(e, status, index);
-                                    }}
-                                    className={`bg-surface p-3 rounded-md border cursor-pointer active:cursor-grabbing transition-all duration-150 hover:border-text-secondary ${draggedItem?.id === customer.id ? 'opacity-40 rotate-2 shadow-lg' : ''} ${selectedCustomerId === customer.id ? 'border-text-primary ring-2 ring-marker' : 'border-border'}`}
-                                >
-                                    <div className="flex items-start gap-2 relative group/card">
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                onEditCustomer(customer);
-                                            }}
-                                            className="btn btn-ghost btn-icon btn-sm w-6 h-6 absolute -top-1 -right-1 opacity-0 group-hover/card:opacity-100 focus:opacity-100"
-                                            aria-label={`${t('editCustomer', language)}: ${customer.name}`}
-                                        >
-                                            <PencilIcon className="w-3.5 h-3.5" />
-                                        </button>
-                                        <div className="flex-grow min-w-0">
-                                            <h4 className="font-medium text-sm text-text-primary truncate">{customer.name}</h4>
-                                            <p className="text-xs text-text-secondary truncate">{customer.company}</p>
-                                            <div className="flex flex-col gap-1 mt-2 text-xs">
-                                                {customer.dealValue ? <span className="font-medium tabular-nums"><DealAmount customer={customer} /></span> : null}
-                                                {customer.nextAction?.dueDate && (
-                                                    <span className={'whitespace-nowrap ' + (customer.nextAction.dueDate < today ? 'text-rose-600 dark:text-rose-400 font-medium' : customer.nextAction.dueDate === today ? 'marked self-start font-medium' : 'text-text-secondary')}>
-                                                        {formatDate(customer.nextAction.dueDate, language)}
-                                                    </span>
-                                                )}
-                                            </div>
-                                            {/* Drag and drop doesn't work on touch screens; offer a menu instead. */}
-                                            <select
-                                                value=""
-                                                onClick={e => e.stopPropagation()}
-                                                onChange={e => {
-                                                    const next = e.target.value as CustomerStatus;
-                                                    if (next) onMoveCustomer(customer.id, next, customers.filter(c => c.status === next).length);
-                                                }}
-                                                aria-label={`${t('moveTo', language)} ${customer.name}`}
-                                                className="coarse-only mt-2 w-full text-xs bg-secondary rounded-md px-2 py-1"
-                                            >
-                                                <option value="">{t('moveTo', language)}</option>
-                                                {columns.filter(s => s !== status).map(s => <option key={s} value={s}>{translateStatus(s, language)}</option>)}
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                              </React.Fragment>
-                            ))}
-                            {dropIndicator?.status === status && dropIndicator?.index === customersInColumn.length && (
-                                 <div className="w-full h-1 bg-marker rounded-full" />
-                            )}
-                        </div>
-                    </div>
+                      <CardBody customer={customer} language={language} today={today} />
+                      {/* Touch screens can't drag without blocking scrolling; offer a menu instead. */}
+                      <select
+                        value=""
+                        onClick={e => e.stopPropagation()}
+                        onChange={e => {
+                          const next = e.target.value as CustomerStatus;
+                          if (next) onMoveCustomer(customer.id, next, customers.filter(c => c.status === next).length);
+                        }}
+                        aria-label={`${t('moveTo', language)} ${customer.name}`}
+                        className="coarse-only mt-2 w-full text-xs bg-secondary rounded-md px-2 py-1"
+                      >
+                        <option value="">{t('moveTo', language)}</option>
+                        {COLUMNS.filter(s => s !== status).map(s => <option key={s} value={s}>{translateStatus(s, language)}</option>)}
+                      </select>
+                    </li>
+                  </React.Fragment>
                 );
-            })}
+              })}
+              {isTarget && slot.index >= others.length && gap}
+            </ul>
+          </section>
+        );
+      })}
+      {drag && (
+        <div ref={floating} aria-hidden="true" className="board-card fixed left-0 top-0 z-50 pointer-events-none border-text-primary shadow-xl" style={{ width: drag.width, height: drag.height, transform: 'translate(-200vw, 0)' }}>
+          <CardBody customer={drag.customer} language={language} today={today} />
         </div>
-    );
+      )}
+    </div>
+  );
 };
 
 export default KanbanBoard;
