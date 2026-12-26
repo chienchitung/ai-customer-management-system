@@ -122,7 +122,7 @@ export const translations = {
             aiHint: 'AI tip', aiHintLoad: 'Get AI tips for the top 5',
             statOverdue: 'Overdue', statToday: 'Due today', statStale: 'Going cold', statForecast: 'Weighted forecast',
         },
-        nextActionCard: { complete: 'Mark done', snooze: '+1 day', snoozeWeek: '+1 week', edit: 'Edit', overdueBy: 'Overdue by {n} days', dueTodayLabel: 'Due today' },
+        nextActionCard: { complete: 'Mark done', snooze: 'Snooze 1 day', snoozeWeek: 'Snooze 1 week', edit: 'Edit', overdueBy: 'Overdue by {n} days', dueTodayLabel: 'Due today' },
         completeAction: { title: 'Complete next action', logAs: 'Log it as an interaction', result: 'Result / notes', next: 'Next action (optional)', save: 'Complete' },
         logger: {
             organize: 'Tidy notes', organizing: 'Organizing...', dictate: 'Dictate', stopDictate: 'Stop',
@@ -406,7 +406,7 @@ export const translations = {
             aiHint: 'AI 建議', aiHintLoad: '為前 5 位取得 AI 建議',
             statOverdue: '已逾期', statToday: '今天到期', statStale: '客戶變冷', statForecast: '加權預測',
         },
-        nextActionCard: { complete: '標記完成', snooze: '+1 天', snoozeWeek: '+1 週', edit: '編輯', overdueBy: '已逾期 {n} 天', dueTodayLabel: '今天到期' },
+        nextActionCard: { complete: '標記完成', snooze: '延後 1 天', snoozeWeek: '延後 1 週', edit: '編輯', overdueBy: '已逾期 {n} 天', dueTodayLabel: '今天到期' },
         completeAction: { title: '完成下一步行動', logAs: '同時記錄為一筆互動', result: '結果 / 備註', next: '下一步行動（選填）', save: '完成' },
         logger: {
             organize: '整理筆記', organizing: '整理中...', dictate: '語音輸入', stopDictate: '停止',

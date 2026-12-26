@@ -27,8 +27,8 @@ export const NextActionCard: React.FC<{
     };
 
     const dueTone = !action?.dueDate ? 'text-text-secondary'
-        : action.dueDate < today ? 'text-rose-600 dark:text-rose-400'
-        : action.dueDate === today ? 'text-amber-700 dark:text-amber-400'
+        : action.dueDate < today ? 'text-rose-700 dark:text-rose-400'
+        : action.dueDate === today ? '[&>span]:bg-marker [&>span]:text-on-marker [&>span]:px-1.5 [&>span]:rounded-[3px]'
         : 'text-text-secondary';
     const dueLabel = !action?.dueDate ? '' 
         : action.dueDate < today ? tf('nextActionCard.overdueBy', language, { n: daysBetween(action.dueDate, today) })

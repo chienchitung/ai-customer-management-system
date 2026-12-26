@@ -83,7 +83,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                 return (
                     <div
                         key={status}
-                        className="flex-1 min-w-[184px] max-w-[22rem] flex flex-col border-t border-text-primary"
+                        className={`flex-1 min-w-[184px] max-w-[22rem] flex flex-col border-t-[3px] ${status === CustomerStatus.CLOSED_WON ? 'border-won' : status === CustomerStatus.CLOSED_LOST ? 'border-border' : 'border-ink'}`}
                         onDragOver={(e) => { e.preventDefault(); }}
                         onDrop={handleDrop}
                     >
@@ -116,7 +116,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                             {customersInColumn.map((customer, index) => (
                               <React.Fragment key={customer.id}>
                                 {dropIndicator?.status === status && dropIndicator?.index === index && (
-                                    <div className="w-full h-1 bg-primary rounded-full" />
+                                    <div className="w-full h-1 bg-marker rounded-full" />
                                 )}
                                 <div
                                     draggable
@@ -127,7 +127,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                                         e.stopPropagation();
                                         handleDragOver(e, status, index);
                                     }}
-                                    className={`bg-surface p-3 rounded-md border cursor-pointer active:cursor-grabbing transition-all duration-150 hover:border-text-secondary ${draggedItem?.id === customer.id ? 'opacity-40 rotate-2 shadow-lg' : ''} ${selectedCustomerId === customer.id ? 'border-primary ring-1 ring-primary/40' : 'border-border'}`}
+                                    className={`bg-surface p-3 rounded-md border cursor-pointer active:cursor-grabbing transition-all duration-150 hover:border-text-secondary ${draggedItem?.id === customer.id ? 'opacity-40 rotate-2 shadow-lg' : ''} ${selectedCustomerId === customer.id ? 'border-text-primary ring-2 ring-marker' : 'border-border'}`}
                                 >
                                     <div className="flex items-start gap-2 relative group/card">
                                         <button
@@ -146,7 +146,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                                             <div className="flex flex-col gap-1 mt-2 text-xs">
                                                 {customer.dealValue ? <span className="font-medium tabular-nums"><DealAmount customer={customer} /></span> : null}
                                                 {customer.nextAction?.dueDate && (
-                                                    <span className={'whitespace-nowrap ' + (customer.nextAction.dueDate < today ? 'text-rose-600 dark:text-rose-400 font-medium' : customer.nextAction.dueDate === today ? 'text-amber-700 dark:text-amber-400 font-medium' : 'text-text-secondary')}>
+                                                    <span className={'whitespace-nowrap ' + (customer.nextAction.dueDate < today ? 'text-rose-600 dark:text-rose-400 font-medium' : customer.nextAction.dueDate === today ? 'marked self-start font-medium' : 'text-text-secondary')}>
                                                         {formatDate(customer.nextAction.dueDate, language)}
                                                     </span>
                                                 )}
@@ -171,7 +171,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({
                               </React.Fragment>
                             ))}
                             {dropIndicator?.status === status && dropIndicator?.index === customersInColumn.length && (
-                                 <div className="w-full h-1 bg-primary rounded-full" />
+                                 <div className="w-full h-1 bg-marker rounded-full" />
                             )}
                         </div>
                     </div>

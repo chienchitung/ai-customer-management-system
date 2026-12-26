@@ -32,13 +32,13 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         {toast && (
           <div
             key={toast.id}
-            className={`pointer-events-auto animate-fade-in flex items-center gap-4 px-4 py-3 rounded-md shadow-lg text-sm text-white ${toast.tone === 'error' ? 'bg-rose-700' : 'bg-[#14261d]'}`}
+            className={`pointer-events-auto animate-fade-in flex items-center gap-4 px-4 py-3 rounded-md shadow-lg text-sm text-white ${toast.tone === 'error' ? 'bg-rose-700' : 'bg-[#10201c]'}`}
           >
             <span className="min-w-0 break-words">{toast.message}</span>
             {toast.onAction && (
               <button
                 onClick={() => { toast.onAction!(); setToast(null); }}
-                className="flex-shrink-0 font-semibold text-white underline underline-offset-4 hover:underline"
+                className={`flex-shrink-0 font-semibold ${toast.tone === 'error' ? 'text-white' : 'text-[#ffde59]'} underline underline-offset-4`}
               >
                 {toast.actionLabel}
               </button>

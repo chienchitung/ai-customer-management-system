@@ -152,3 +152,18 @@ describe('merging one customer', () => {
     expect(merged.interactions.map(i => i.id)).toEqual(['2']);
   });
 });
+
+describe('merging a list that is empty on one side', () => {
+  const who = (...list: string[]) => make('c', { interactions: list.map(note) });
+  const ids = (base: Customer[], mine: Customer, theirs: Customer) => mergeRemote(snapshotOf(base), [mine], [theirs])[0].interactions.map(i => i.id);
+
+  it('keeps the first entry made here when the first sync was cut off before a common past was stored', () => {
+    expect(ids([], who('new'), who())).toEqual(['new']);
+  });
+  it('keeps what another device added after everything was deleted here', () => {
+    expect(ids([who('a')], who(), who('a', 'b'))).toEqual(['b']);
+  });
+  it('keeps a deletion made elsewhere next to an addition made here', () => {
+    expect(ids([who('a')], who('b', 'a'), who())).toEqual(['b']);
+  });
+});

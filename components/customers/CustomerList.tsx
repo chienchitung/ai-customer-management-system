@@ -287,7 +287,7 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                     <li
                         key={customer.id}
                         className={`group relative pl-4 pr-4 border-b border-border transition-colors flex items-center gap-2 ${
-                            selectedCustomer?.id === customer.id ? 'bg-secondary before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary' : 'hover:bg-secondary/60'
+                            selectedCustomer?.id === customer.id ? 'bg-secondary before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-marker' : 'hover:bg-secondary/60'
                         }`}
                     >
                         <label className="select-box flex-shrink-0 flex items-center justify-center w-7 h-11 -ml-1.5 cursor-pointer" onClick={e => e.stopPropagation()}>
@@ -311,7 +311,7 @@ export const CustomerList: React.FC<CustomerDashboardProps> = ({
                                 <span className="text-[15px] font-medium text-text-primary truncate">{customer.name}</span>
                                 <span className="flex-shrink-0 whitespace-nowrap text-[13px] text-text-secondary">
                                     {overdue ? <span className="text-rose-700 dark:text-rose-400 font-medium">{t('todayView.overdue', language)}</span>
-                                    : dueToday ? <span className="text-amber-700 dark:text-amber-400 font-medium">{t('todayView.dueToday', language)}</span>
+                                    : dueToday ? <span className="marked font-medium">{t('todayView.dueToday', language)}</span>
                                     : since !== null ? <span className={stale ? 'text-text-primary font-medium' : ''}>{tf('lastContactAgo', language, { n: since })}</span> : null}
                                 </span>
                             </span>

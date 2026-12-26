@@ -89,7 +89,7 @@ export const CustomerDetails: React.FC<{
                 </div>
                 {customer.dealValue ? <p className="text-xl font-semibold tabular-nums sm:text-right flex-shrink-0"><DealAmount customer={customer} also="all" /></p> : null}
             </div>
-            <div className="flex items-center gap-1 mt-4">
+            <div className="flex flex-wrap items-center gap-1 mt-4">
                 <label className="relative mr-auto">
                     <span className="sr-only">{t('filters.status', language)}</span>
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex"><StageMeter status={customer.status} /></span>
@@ -105,11 +105,11 @@ export const CustomerDetails: React.FC<{
                     </select>
                     <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none text-text-secondary" aria-hidden="true" />
                 </label>
-                <button onClick={onReadDocument} className="btn btn-ghost btn-icon" title={t('docAgent.button', language)} aria-label={t('docAgent.button', language)}>
-                    <DocumentIcon className="w-4 h-4" />
+                <button onClick={onReadDocument} className="btn btn-ghost px-2.5" title={t('docAgent.button', language)} aria-label={t('docAgent.button', language)}>
+                    <DocumentIcon className="w-4 h-4" /><span className="hidden sm:inline">{t('docAgent.button', language)}</span>
                 </button>
-                <button onClick={onEditCustomer} className="btn btn-ghost btn-icon" title={t('editCustomer', language)} aria-label={t('editCustomer', language)}>
-                    <PencilIcon className="w-4 h-4" />
+                <button onClick={onEditCustomer} className="btn btn-ghost px-2.5" title={t('editCustomer', language)} aria-label={t('editCustomer', language)}>
+                    <PencilIcon className="w-4 h-4" /><span className="hidden sm:inline">{t('editCustomer', language)}</span>
                 </button>
                 <button onClick={onDelete} className="btn btn-ghost btn-icon hover:text-rose-600" title={t('deleteCustomer', language)} aria-label={t('deleteCustomer', language)}>
                     <TrashIcon className="w-4 h-4" />

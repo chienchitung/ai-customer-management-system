@@ -10,7 +10,7 @@ export const MarkdownRenderer: React.FC<{ content: string }> = ({ content }) => 
   <div className="text-sm space-y-1.5">
     {content.split('\n').map((line, index) => {
       const heading = line.match(/^#{1,6}\s+(.*)/);
-      if (heading) return <p key={index} className="font-bold mt-2">{renderInline(heading[1])}</p>;
+      if (heading) return <p key={index} className="font-semibold mt-2">{renderInline(heading[1])}</p>;
       const bullet = line.match(/^\s*[*-]\s+(.*)/);
       if (bullet) return <p key={index} className="pl-4 relative"><span className="absolute left-0">•</span>{renderInline(bullet[1])}</p>;
       const numbered = line.match(/^\s*(\d+)\.\s+(.*)/);

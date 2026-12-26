@@ -38,8 +38,8 @@ export const Sidebar: React.FC<{
       aria-label={collapsed ? t(`shell.titles.${v}`, language) : undefined}
       aria-current={view === v ? 'page' : undefined}
       title={`${t(`shell.titles.${v}`, language)} (${key})`}
-      className={`w-full flex items-center gap-3 h-9 px-2.5 rounded-md text-sm transition-colors ${collapsed ? 'justify-center' : ''} ${
-        view === v ? 'bg-secondary text-text-primary font-semibold' : 'text-text-secondary hover:bg-secondary/60 hover:text-text-primary'
+      className={`relative w-full flex items-center gap-3 h-9 px-2.5 rounded-md text-sm transition-colors ${collapsed ? 'justify-center' : ''} ${
+        view === v ? 'bg-secondary text-text-primary font-semibold [&>svg]:text-marker before:absolute before:left-0 before:inset-y-2 before:w-[3px] before:rounded-full before:bg-marker' : 'text-text-secondary hover:bg-secondary/60 hover:text-text-primary'
       }`}
     >
       <NavIcon view={v} />
@@ -51,16 +51,16 @@ export const Sidebar: React.FC<{
   );
 
   const toggleLabel = language === 'zh' ? (collapsed ? '展開側欄' : '收合側欄') : (collapsed ? 'Expand sidebar' : 'Collapse sidebar');
-  const extra = (label: string, icon: React.ReactNode, onClick: () => void, key?: string) => (
+  const extra = (label: string, icon: React.ReactNode, onClick: () => void) => (
     <button onClick={onClick} title={label} aria-label={collapsed ? label : undefined} className={`w-full flex items-center gap-3 h-9 px-2.5 rounded-md text-sm text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors ${collapsed ? 'justify-center' : ''}`}>
-      {icon}{!collapsed && <span className="flex-grow text-left">{label}</span>}{!collapsed && key && <kbd className="text-xs text-text-secondary">{key}</kbd>}
+      {icon}{!collapsed && <span className="flex-grow text-left">{label}</span>}
     </button>
   );
 
   return (
     <aside className={`app-sidebar hidden md:flex ${collapsed ? 'w-16' : 'w-56'} transition-[width] duration-200 flex-shrink-0 flex-col px-2.5 py-3 gap-3`} aria-label={t('settings.menu', language)}>
       <div className={`flex items-center gap-2.5 h-9 flex-shrink-0 [@media(max-height:500px)]:hidden ${collapsed ? 'justify-center' : 'pl-2'}`}>
-        {(!collapsed || !onToggle) && <img src="/pulse-logo.svg" alt="" className="w-7 h-7 flex-shrink-0 rounded-md bg-white p-0.5" aria-hidden="true" />}
+        {(!collapsed || !onToggle) && <img src="/pulse-logo.svg" alt="" className="w-7 h-7 flex-shrink-0" aria-hidden="true" />}
         {!collapsed && <span className="flex-grow font-semibold text-[15px]">Pulse CRM</span>}
         {onToggle && <button onClick={onToggle} aria-expanded={!collapsed} aria-label={toggleLabel} title={toggleLabel} className="btn btn-ghost btn-icon">{collapsed ? <PanelLeftOpen className="w-[18px] h-[18px]" /> : <PanelLeftClose className="w-[18px] h-[18px]" />}</button>}
       </div>
@@ -69,6 +69,11 @@ export const Sidebar: React.FC<{
         <SearchIcon className="w-[18px] h-[18px]" />
         {!collapsed && <span className="flex-grow min-w-0 truncate text-left">{t('shell.search', language)}</span>}
         <kbd className={collapsed ? 'hidden' : 'text-xs whitespace-nowrap flex-shrink-0'}>{isMac() ? '⌘K' : 'Ctrl K'}</kbd>
+      </button>
+
+      {/* The one place to add a customer, the same on every page. */}
+      <button onClick={onNewCustomer} aria-label={collapsed ? t('shell.newCustomer', language) : undefined} title={`${t('shell.newCustomer', language)} (N)`} className="btn btn-primary w-full flex-shrink-0 font-semibold">
+        <PlusIcon className="w-[18px] h-[18px]" />{!collapsed && t('shell.newCustomer', language)}
       </button>
 
       {/* Scrolls on short screens (a phone on its side), so the account menu below stays in reach. */}
@@ -81,7 +86,6 @@ export const Sidebar: React.FC<{
       </nav>
 
       <div className="space-y-0.5 border-t border-border pt-3">
-        {extra(t('shell.newCustomer', language), <PlusIcon className="w-[18px] h-[18px]" />, onNewCustomer, 'N')}
         {extra(t('capture.button', language), <PasteIcon className="w-[18px] h-[18px]" />, onCapture)}
         {extra(t('docAgent.button', language), <DocumentIcon className="w-[18px] h-[18px]" />, onReadDocument)}
       </div>
