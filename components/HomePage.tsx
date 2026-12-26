@@ -3,7 +3,6 @@ import { Wordmark } from './ui';
 import { t } from '../localization';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { privacyUrl, type DriveActions } from './DriveAccount';
-import { GoogleLogo } from './AuthScreen';
 import { DeskScene } from './home/DeskScene';
 
 type Language = 'en' | 'zh';
@@ -19,7 +18,6 @@ export const HomePage: React.FC<{ actions: DriveActions; language: Language; onT
   const privacy = privacyUrl(language);
   // Links from the privacy page point at sections that did not exist yet when the page loaded.
   useEffect(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); }, []);
-  const signIn = <button onClick={actions.connect} disabled={actions.busy} className="btn h-12 px-5 text-base bg-white text-[#1f1f1f] hover:bg-white/90"><GoogleLogo />{t('drive.signIn', language)}</button>;
   return (
     <div className="min-h-screen bg-background text-text-primary">
       <header className="app-sidebar sticky top-0 z-30 bg-background">
@@ -28,7 +26,7 @@ export const HomePage: React.FC<{ actions: DriveActions; language: Language; onT
           <a href="#home-today" className="btn btn-ghost hidden md:inline-flex">{t('home.nav.product', language)}</a>
           <a href="#home-data" className="btn btn-ghost hidden md:inline-flex">{t('home.nav.data', language)}</a>
           <button onClick={onToggleLanguage} lang={language === 'en' ? 'zh-Hant' : 'en'} className="btn btn-ghost sm:mr-2">{language === 'en' ? '中文' : 'English'}</button>
-          <button onClick={actions.connect} disabled={actions.busy} className="btn btn-secondary">{t('home.signIn', language)}</button>
+          <button onClick={actions.connect} disabled={actions.busy} title={t('drive.signIn', language)} className="btn btn-primary">{t('home.signIn', language)}</button>
         </div>
       </header>
 
@@ -40,10 +38,7 @@ export const HomePage: React.FC<{ actions: DriveActions; language: Language; onT
                 <span className="block [text-wrap:balance]">{t('home.title1', language)}</span>
                 <span className="block [text-wrap:balance]">{t('home.title2', language)}<mark className="home-stroke">{t('home.title3', language)}</mark></span>
               </h1>
-              <div>
-                <p className="text-base md:text-lg text-text-secondary leading-relaxed">{t('home.lead', language)}</p>
-                <div className="mt-5">{signIn}</div>
-              </div>
+              <p className="text-base md:text-lg text-text-secondary leading-relaxed">{t('home.lead', language)}</p>
             </div>
             <div className="mt-10 md:mt-12"><DeskScene language={language} still={still} /></div>
             <p className="mt-6 pr-12 text-sm text-text-secondary">{t('home.scene.note', language)}</p>

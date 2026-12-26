@@ -53,7 +53,7 @@ const openAccount = async (page: Page) => {
   await page.getByRole('button', { name: /rep/ }).last().click();
   await page.getByRole('menuitem', { name: '設定' }).click();
 };
-const signInButton = (page: Page) => page.getByRole('button', { name: '使用 Google 登入' }).first();
+const signInButton = (page: Page) => page.getByRole('button', { name: '登入', exact: true });
 const signIn = async (page: Page) => { await page.goto('/'); await signInButton(page).click(); };
 const log = async (page: Page, text: string) => {
   await page.locator('#interaction-log-input').fill(text);
@@ -244,7 +244,7 @@ test('the public page explains the app and links to a privacy policy that needs 
   await expect(page.getByRole('heading', { name: 'Your customers stay on your own Google Drive' })).toBeInViewport();
   await page.goto('/privacy/');
   await page.getByRole('link', { name: 'PulseCRM AI', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Sign in with Google' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
 });
 
 test('the example on the public page files the notes one by one, and can be paused', async ({ page, context }) => {
